@@ -1,8 +1,8 @@
 /* DigiLit trainer app. Phone first. Tokens and buttons come from css/app.css,
    skill lists and tables from css/results.css.
-   The look is plain on purpose: white, black text, one blue, lines not shadows. */
+   The look is plain on purpose: white, black text, RVNP navy, lines not shadows. */
 :root {
-  --accent-primary: #0b57d0; --accent-hover: #0842a0; --accent-soft: #eef3fc;
+  --accent-soft: #e9eef6;
   --paper: #fff; --ink: #14161a; --muted: #5b616b; --line: #e6e8eb; --line-2: #c9cdd3; --neutral-600: #5b616b;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --serif: var(--font-sans); --font-mono: var(--font-sans);
   --shadow-lg: none; --text-sm: .9375rem; --text-base: 1rem;
@@ -11,8 +11,8 @@ body { background: #fff; }
 .tr-main > .backlink { display: inline-block; margin-bottom: 8px; }
 .tr-main .dl-btn-ghost { color: var(--ink); }
 .tr-main .item-note { background: none; border: 0; padding: 0; color: var(--muted); }
-.app-head { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
-.brand-mark { background: var(--accent-primary); width: 24px; height: 24px; }
+.app-head { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); border-top: 4px solid var(--rvnp-navy); }
+.brand-mark { background: var(--rvnp-cyan); width: 24px; height: 24px; }
 .card, .card:hover { box-shadow: none; border: 1px solid var(--line); }
 .tr-main .dl-input, .tr-main .dl-select { border: 1px solid var(--line-2); font-size: 16px; min-height: 44px; }
 .tr-main .dl-input:focus-visible, .tr-main .dl-select:focus-visible, .tr-main button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
@@ -23,7 +23,7 @@ body { background: #fff; }
 .app-head .brand em { color: var(--muted); }
 .tr-tabs { display: flex; gap: 4px; }
 .tr-tabs a { color: var(--muted); text-decoration: none; padding: 11px 14px; border-bottom: 2px solid transparent; font-weight: 600; }
-.tr-tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--accent-primary); }
+.tr-tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--rvnp-cyan); }
 .tr-main .dl-btn { min-height: 44px; text-decoration: none; }
 .tr-main .dl-btn-ghost { border: 1px solid var(--line-2); background: #fff; }
 .tr-main a:focus-visible, .tr-main summary:focus-visible, .tr-tabs a:focus-visible, .tr-pick:focus-within { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
@@ -122,7 +122,7 @@ body { background: #fff; }
 .cr-x { font: inherit; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: var(--radius-sm); }
 .cr-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .cr-tabs button { font: inherit; font-weight: 600; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; }
-.cr-tabs button[aria-pressed=true] { color: var(--ink); border-bottom-color: var(--accent-primary); }
+.cr-tabs button[aria-pressed=true] { color: var(--ink); border-bottom-color: var(--rvnp-cyan); }
 .cr-ask { font-size: var(--text-lg); font-weight: 600; line-height: 1.35; }
 .cr-frame { overflow: hidden; margin-bottom: 12px; }
 .cr-frame .item-sim { transform-origin: 0 0; }
