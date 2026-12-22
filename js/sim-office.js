@@ -1519,22 +1519,20 @@
 
     /* ---------- tiny prompt ---------- */
     function promptName(title, def, cb) {
+      var inp = el('input', { class: 'dl-input', value: def, 'aria-label': title });
+      function done(v) { root.removeChild(overlay); cb(v); }
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); done(inp.value); } });
       var overlay = el('div', { class: 'of-modal' }, [
         el('div', { class: 'of-modal-card' }, [
-          el('h3', { text: title }),
-          (function () {
-            var inp = el('input', { class: 'dl-input', value: def });
-            overlay._inp = inp;
-            return inp;
-          })(),
+          el('h3', { text: title }), inp,
           el('div', { class: 'of-modal-row' }, [
-            el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Cancel', onclick: function () { root.removeChild(overlay); cb(null); } }),
-            el('button', { class: 'dl-btn dl-btn-primary', type: 'button', text: 'OK', onclick: function () { var v = overlay._inp.value; root.removeChild(overlay); cb(v); } })
+            el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Cancel', onclick: function () { done(null); } }),
+            el('button', { class: 'dl-btn dl-btn-primary', type: 'button', text: 'OK', onclick: function () { done(inp.value); } })
           ])
         ])
       ]);
       root.appendChild(overlay);
-      overlay._inp.focus(); overlay._inp.select();
+      inp.focus(); inp.select();
     }
 
     render();
@@ -1684,6 +1682,7 @@
   D.sims.excel = { create: function (m, s) { return officeInstance(m, s, 'excel'); } };
   D.sims.ppt   = { create: function (m, s) { return officeInstance(m, s, 'ppt'); } };
 
+  D.officeBlank = { doc: buildDoc, deck: buildDeck };   /* for writing a starting point as data */
   D.makeSheet = makeSheet; /* exposed for any future tooling */
   D.sheetSize = { cols: COLS.length, rows: NROWS };
   D.sheetOps = {           /* pure spreadsheet edits, exposed for tooling/tests */
