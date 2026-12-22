@@ -3,22 +3,31 @@
    uniform colors, and refined typography. Preserves all functionality and simulators. */
 
 :root {
-  /* OKLCH perceptually uniform color system - clinical blue tint at 240° */
-  --neutral-950: oklch(0.15 0.008 240);
-  --neutral-900: oklch(0.22 0.008 240);
-  --neutral-800: oklch(0.32 0.008 240);
-  --neutral-700: oklch(0.45 0.008 240);
-  --neutral-600: oklch(0.58 0.008 240);
-  --neutral-500: oklch(0.68 0.008 240);
-  --neutral-400: oklch(0.78 0.008 240);
-  --neutral-300: oklch(0.86 0.008 240);
-  --neutral-200: oklch(0.92 0.008 240);
-  --neutral-100: oklch(0.96 0.008 240);
-  --neutral-50: oklch(0.99 0.005 240);
+  /* OKLCH perceptually uniform color system - neutral greys with a trace of the RVNP green */
+  --neutral-950: oklch(0.15 0.004 155);
+  --neutral-900: oklch(0.22 0.004 155);
+  --neutral-800: oklch(0.32 0.004 155);
+  --neutral-700: oklch(0.45 0.004 155);
+  --neutral-600: oklch(0.58 0.004 155);
+  --neutral-500: oklch(0.68 0.004 155);
+  --neutral-400: oklch(0.78 0.004 155);
+  --neutral-300: oklch(0.86 0.004 155);
+  --neutral-200: oklch(0.92 0.004 155);
+  --neutral-100: oklch(0.96 0.004 155);
+  --neutral-50: oklch(0.99 0.002 155);
 
-  --accent-primary: oklch(0.55 0.18 240);
-  --accent-hover: oklch(0.48 0.20 240);
-  --accent-light: oklch(0.85 0.08 240);
+  /* RVNP colours, taken from the college logo: green, red, black.
+     White text on the logo green is too faint, so text and buttons use the
+     darker shade of it and the logo green itself is only a mark. */
+  --rvnp-green: #23ab5f;
+  --rvnp-green-d: #13713c;
+  --rvnp-green-dd: #0c4a28;
+  --rvnp-red: #e7363e;
+  --rvnp-red-d: #c4242c;
+
+  --accent-primary: var(--rvnp-green-d);
+  --accent-hover: #0e5a2f;
+  --accent-light: #dcefe4;
 
   /* Spacing scale - Variant 1 consistent spacing */
   --space-xs: 4px;
@@ -44,7 +53,7 @@
   --teal: var(--accent-primary);
   --teal-d: var(--accent-hover);
   --teal-l: var(--accent-light);
-  --copper: oklch(0.58 0.14 35);
+  --copper: var(--rvnp-red-d);
   --green: var(--success);
   --green-l: oklch(0.92 0.05 145);
   --amber: var(--warning);
@@ -54,8 +63,8 @@
   /* Design tokens - Variant 1 precision */
   --radius: 8px;
   --radius-sm: 6px;
-  --shadow: 0 1px 3px oklch(0.15 0.008 240 / 0.08), 0 4px 12px oklch(0.15 0.008 240 / 0.06);
-  --shadow-lg: 0 2px 8px oklch(0.15 0.008 240 / 0.08), 0 8px 24px oklch(0.15 0.008 240 / 0.04);
+  --shadow: 0 1px 3px oklch(0.15 0.004 155 / 0.08), 0 4px 12px oklch(0.15 0.004 155 / 0.06);
+  --shadow-lg: 0 2px 8px oklch(0.15 0.004 155 / 0.08), 0 8px 24px oklch(0.15 0.004 155 / 0.04);
 
   /* Typography - Variant 1 fonts */
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -145,7 +154,7 @@ p {
   justify-content: space-between;
   gap: 1rem;
   padding: 12px 24px;
-  background: var(--neutral-950);
+  background: var(--rvnp-green-dd);
   color: var(--neutral-100);
   flex-wrap: wrap;
   border-bottom: 1px solid var(--neutral-900);
@@ -173,7 +182,7 @@ p {
   height: 32px;
   border-radius: 6px;
   flex: none;
-  background: conic-gradient(from 210deg, var(--accent-primary), oklch(0.60 0.20 240) 40%, var(--copper) 75%, var(--accent-primary));
+  background: linear-gradient(var(--rvnp-green) 68%, #fff 68% 74%, var(--rvnp-red) 74%);
 }
 
 .brand-text {
@@ -192,7 +201,7 @@ p {
 .brand-text em {
   font-style: normal;
   font-size: var(--text-xs);
-  color: var(--neutral-500);
+  color: #d3e6da;
 }
 
 .head-right {
@@ -204,7 +213,7 @@ p {
 
 .head-org {
   font-size: var(--text-xs);
-  color: var(--neutral-500);
+  color: #d3e6da;
 }
 
 .offline-pill {
@@ -214,9 +223,9 @@ p {
   letter-spacing: 0.08em;
   font-weight: 600;
   padding: 4px 8px;
-  background: var(--neutral-900);
+  background: rgb(255 255 255 / 0.12);
   border-radius: 4px;
-  color: var(--success);
+  color: #fff;
 }
 
 /* ========== Main Layout ========== */
@@ -340,7 +349,7 @@ p {
 }
 
 .card:hover {
-  box-shadow: 0 4px 12px oklch(0.15 0.008 240 / 0.1), 0 12px 32px oklch(0.15 0.008 240 / 0.06);
+  box-shadow: 0 4px 12px oklch(0.15 0.004 155 / 0.1), 0 12px 32px oklch(0.15 0.004 155 / 0.06);
 }
 
 .backlink {
@@ -612,8 +621,8 @@ p {
 .item-note {
   font-size: var(--text-sm);
   color: var(--neutral-800);
-  background: var(--accent-light);
-  border: 1px solid var(--accent-primary);
+  background: var(--neutral-100);
+  border: 1px solid var(--neutral-300);
   padding: 12px 16px;
   border-radius: var(--radius-sm);
   margin: 12px 0;
@@ -685,9 +694,10 @@ p {
   border-color: var(--accent-primary);
 }
 
+/* An answer in progress is black, never green: green would read as "correct". */
 .qdot.is-done {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
+  background: var(--neutral-800);
+  border-color: var(--neutral-800);
 }
 
 .qdot.is-skip {
@@ -696,8 +706,8 @@ p {
 }
 
 .qdot.is-current {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-light);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--neutral-200);
 }
 
 /* ========== Item Types (Variant 1) ========== */
@@ -721,13 +731,18 @@ p {
 }
 
 .opt:hover {
-  border-color: var(--accent-primary);
+  border-color: var(--neutral-400);
+  background: white;
+}
+
+.opt:has(input:checked) {
+  border-color: var(--ink);
   background: white;
 }
 
 .opt input {
   margin-top: var(--space-xs);
-  accent-color: var(--accent-primary);
+  accent-color: var(--ink);
 }
 
 .ord-list {
@@ -839,13 +854,13 @@ p {
 }
 
 .hot-target:hover {
-  fill: oklch(0.55 0.18 240 / 0.14);
+  fill: rgb(19 113 60 / 0.14);
   stroke: var(--accent-primary);
 }
 
 .hot-target:focus {
   outline: none;
-  fill: oklch(0.55 0.18 240 / 0.14);
+  fill: rgb(19 113 60 / 0.14);
   stroke: var(--accent-primary);
 }
 
