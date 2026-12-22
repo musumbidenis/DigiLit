@@ -396,8 +396,8 @@
     var attempts = D.store.get('attempts', []);
     main.appendChild(el('button', { class: 'backlink no-print', type: 'button', text: '‹ All modules',
       onclick: function () { D.app.go('home'); } }));
-    main.appendChild(el('div', { class: 'hero hero-sm' }, [
-      el('h1', { text: 'Record sheet' }),
+    main.appendChild(el('div', { class: 'hero' }, [
+      el('h1', { text: 'Results on this computer' }),
       el('p', { text: 'Every attempt made on this computer. Export the CSV at the end of a session and collect it from the machine.' })
     ]));
 
@@ -417,12 +417,12 @@
           el('td', { text: a.learner.classGroup || '—' }),
           el('td', { text: a.moduleName }),
           el('td', { text: Math.round(a.score * 100) + '%' }),
-          el('td', { class: a.passed ? 'is-pass' : '', text: a.passed ? 'PASS' : 'Not yet' }),
+          el('td', { class: a.passed ? 'is-pass' : '', text: a.passed ? 'Passed' : 'Not yet' }),
           el('td', { text: a.at })
         ]);
       }))
     ]);
-    main.appendChild(el('div', { class: 'card' }, [table]));
+    main.appendChild(el('div', { class: 'rec-scroll' }, [table]));
 
     main.appendChild(el('div', { class: 'action-row no-print' }, [
       el('button', { class: 'dl-btn dl-btn-primary', type: 'button', text: 'Export all as CSV',

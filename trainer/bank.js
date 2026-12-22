@@ -2,7 +2,7 @@
    from it.
 
    The bank is every built-in task, the open questions in resources/library.js,
-   and whatever trainers have made themselves. An entry:
+   the CAT tasks in cats.js, and whatever trainers have made themselves. An entry:
      { prompt, skill, lo: category id, sim, kind, note, fresh, marks, task }
    task is what goes into a module. A question is copied, so it can be reworded.
    A built-in simulation is marked by code, so the module only points at it:
@@ -54,6 +54,11 @@
         var t = { type: 'choice', options: q.options, answer: q.answer, credit: D.library.credit };
         fixed.push({ prompt: q.prompt, skill: q.skill, lo: o.id, sim: false, kind: 'Question', note: '', fresh: true, marks: 1, task: t });
       });
+    });
+    D.cats().forEach(function (c) {
+      var m = D.modulesById[c.skill.split('.')[0]], t = c.task;
+      fixed.push({ prompt: c.prompt, skill: m.standardsById[c.skill].text, lo: m.category, sim: t.type === 'sim', kind: kindOf(t), note: '',
+        fresh: true, marks: t.type === 'sim' ? D.custom.marksOf(t) : worth(t.type, 1), task: t });
     });
     fixed.forEach(function (e) { e.task.prompt = e.prompt; });
     return fixed;

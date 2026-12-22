@@ -1,31 +1,16 @@
-/* DigiLit trainer app. Phone first. Tokens and buttons come from css/app.css,
-   skill lists and tables from css/results.css.
-   The look is plain on purpose: white, black text, RVNP green, lines not shadows. */
-:root {
-  --accent-soft: #edf6f0;
-  --paper: #fff; --ink: #14161a; --muted: #5b616b; --line: #e6e8eb; --line-2: #c9cdd3; --neutral-600: #5b616b;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --serif: var(--font-sans); --font-mono: var(--font-sans);
-  --shadow-lg: none; --text-sm: .9375rem; --text-base: 1rem;
-}
-body { background: #fff; }
+/* DigiLit trainer app. Phone first. Tokens, header and buttons come from
+   css/app.css, skill lists and tables from css/results.css. */
 .tr-main > .backlink { display: inline-block; margin-bottom: 8px; }
-.tr-main .dl-btn-ghost { color: var(--ink); }
-.tr-main .item-note { background: none; border: 0; padding: 0; color: var(--muted); }
-.app-head { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); border-top: 4px solid var(--rvnp-green-d); }
-.brand-mark { width: 24px; height: 24px; }
-.card, .card:hover { box-shadow: none; border: 1px solid var(--line); }
 .tr-main .dl-input, .tr-main .dl-select { border: 1px solid var(--line-2); font-size: 16px; min-height: 44px; }
 .tr-main .dl-input:focus-visible, .tr-main .dl-select:focus-visible, .tr-main button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .tr-main .sim-host .dl-input, .tr-main .sim-host .dl-select { min-height: 0; font-size: 13px; }
 .tr-main { max-width: 960px; padding-top: 24px; }
-.tr-h1 { font-family: var(--serif); margin-bottom: 1rem; }
+.tr-h1 { margin-bottom: 1rem; }
 .app-head .brand { text-decoration: none; }
-.app-head .brand em { color: var(--muted); }
 .tr-tabs { display: flex; gap: 4px; }
 .tr-tabs a { color: var(--muted); text-decoration: none; padding: 11px 14px; border-bottom: 2px solid transparent; font-weight: 600; }
 .tr-tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--rvnp-green); }
 .tr-main .dl-btn { min-height: 44px; text-decoration: none; }
-.tr-main .dl-btn-ghost { border: 1px solid var(--line-2); background: #fff; }
 .tr-main a:focus-visible, .tr-main summary:focus-visible, .tr-tabs a:focus-visible, .tr-pick:focus-within { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .tr-main summary { cursor: pointer; }
 
@@ -188,6 +173,18 @@ body { background: #fff; }
 p.cr-prompt { margin-top: 8px; }
 .cr-prompt { background: var(--accent-soft); padding: 10px 14px; border-radius: var(--radius-sm); max-width: none; }
 .cr-warn { background: var(--amber-l); padding: 10px 14px; border-radius: var(--radius-sm); margin: 12px 0 0; }
+/* the simulator, with the steps of a tutorial beside it */
+.cr-follow { display: grid; gap: 16px; }
+.cr-guide { order: -1; }
+.cr-follow.has-steps { grid-template-columns: minmax(0, 1fr) 15rem; gap: 24px; align-items: start; }
+.has-steps .cr-guide { order: 0; position: sticky; top: 16px; border-left: 1px solid var(--line); padding-left: 20px; }
+.cr-guide h3 { font-size: 1rem; }
+.cr-guide ol, .cr-tuts ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+.cr-guide li, .cr-tuts ol li { padding: 5px 0; }
+@media (max-width: 1000px) {
+  .cr-follow.has-steps { grid-template-columns: minmax(0, 1fr); }
+  .has-steps .cr-guide { order: -1; position: static; border-left: 0; padding-left: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+}
 .cr-tools { margin-bottom: 16px; display: grid; gap: 12px; }
 .cr-tool { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cr-tool .dl-input, .cr-tool .dl-select { width: auto; }
@@ -205,5 +202,8 @@ p.cr-prompt { margin-top: 8px; }
 .cr-reads { list-style: none; margin: 0; padding: 0; }
 .cr-reads li { padding: 6px 0; }
 .cr-reads a { color: var(--accent-primary); font-weight: 600; }
+.cr-tuts > li { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; align-items: flex-start; }
+.cr-tuts details { flex: 1 1 16rem; }
+.cr-tuts summary { font-weight: 600; padding: 9px 0; }
 .cr-reads small { display: block; color: var(--neutral-700); }
 @media (max-width: 560px) { .cr-name { flex-basis: 100%; } }

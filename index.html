@@ -5,25 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DigiLit — Digital Literacy Assessments</title>
 <meta name="description" content="Offline performance-based digital literacy assessments. Rift Valley National Polytechnic, ICT Department.">
-<!-- Fonts load in the background: with no internet the page must not wait for them. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/simulators.css">
-<link rel="stylesheet" href="css/results.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230e5c63'/><path d='M9 22V10h5a6 6 0 0 1 0 12z' fill='%23fff'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2313713c'/><path d='M9 22V10h5a6 6 0 0 1 0 12z' fill='%23fff'/></svg>">
 </head>
 <body>
 
 <div id="app"></div>
 
-<!-- Shown only on phones held upright: the simulators need landscape width. -->
+<!-- Shown during a simulation on a phone held upright: the simulators need landscape width. -->
 <div id="rotate-gate" aria-hidden="true">
   <div class="rotate-card">
     <div class="rotate-ic" aria-hidden="true">
       <svg viewBox="0 0 64 64" width="72" height="72"><rect x="20" y="6" width="24" height="44" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M8 40l-2-7m2 7 7-2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
-    <h2>Please rotate your device</h2>
-    <p>DigiLit runs a full simulated computer, browser and Office suite — it needs a landscape screen. Turn your phone sideways to continue.</p>
+    <h2>Turn your phone sideways</h2>
+    <p>This task needs a wider screen.</p>
   </div>
 </div>
 
@@ -31,62 +27,14 @@
   <p style="padding:2rem;font-family:system-ui">DigiLit needs JavaScript. It still needs no internet connection — only a browser with scripting enabled.</p>
 </noscript>
 
-<!-- Engine. Loaded as plain scripts so the whole app runs from file:// or a USB
-     stick with no server, no build step and no network. -->
+<!-- Plain scripts, so the whole app runs from file:// or a USB stick with no server,
+     no build step and no network. Only what the first screen needs is here; engine.js
+     loads the simulators, tasks and results straight after it (see its REST list). -->
 <script src="js/core.js"></script>
-<!-- Offline QR generator (MIT, Kazuhiko Arase) — bundled so result QR codes
-     work with no internet; the trainer app (trainer/) scans them. -->
-<script src="js/qrcode.js"></script>
 <script src="js/modules.js"></script>
-<script src="js/vfs.js"></script>
-<script src="js/sim-os.js"></script>
-<script src="js/sim-browser.js"></script>
-<script src="js/sim-mail.js"></script>
-<script src="js/sim-office.js"></script>
-<script src="js/simkit.js"></script>
-<script src="js/items.js"></script>
 <script src="js/custom.js"></script>
-<script src="js/record.js"></script>
-<script src="js/results.js"></script>
-
-<!-- Item banks, grouped by the CDACC unit's seven learning outcomes.
-     One file per module: add tasks by editing these. -->
-<!-- LO1 · Operate computer devices -->
-<script src="banks/bcs.js"></script>
-<script src="banks/win10.js"></script>
-<script src="banks/win11.js"></script>
-<script src="banks/connect.js"></script>
-<!-- LO2 · Solve tasks using the Office suite -->
-<script src="banks/word.js"></script>
-<script src="banks/excel.js"></script>
-<script src="banks/ppt.js"></script>
-<!-- LO3 · Manage data and information -->
-<script src="banks/datainfo.js"></script>
-<script src="banks/net.js"></script>
-<script src="banks/infolit.js"></script>
-<!-- LO4 · Online communication and collaboration -->
-<script src="banks/email.js"></script>
-<script src="banks/collab.js"></script>
-<script src="banks/clouddocs.js"></script>
-<script src="banks/social.js"></script>
-<script src="banks/distlearn.js"></script>
-<!-- LO5 · Apply cybersecurity skills -->
-<script src="banks/cyberlaw.js"></script>
-<script src="banks/cybersafe.js"></script>
-<script src="banks/footprint.js"></script>
-<!-- LO6 · Perform online jobs -->
-<script src="banks/onlinejobs.js"></script>
-<!-- LO7 · Apply job entry techniques -->
-<script src="banks/jobentry.js"></script>
-<script src="banks/career.js"></script>
-<!-- RVNP extensions · beyond the official unit -->
-<script src="banks/payments.js"></script>
-<script src="banks/telehealth.js"></script>
-
 <!-- Modules made in the trainer app. Its Create › Publish writes this file. -->
 <script src="custom/modules.js"></script>
-
-<!-- Runner last: it boots the app once everything is registered. -->
 <script src="js/engine.js"></script>
 
 <!-- Design-notes tool (for the people building the app, not a feature). Loads only when the

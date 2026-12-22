@@ -77,7 +77,8 @@ and change their marks; every change can be undone. Everyone gets the same tasks
 in a shuffled order unless that is turned off under *Details*.
 
 **The bank** (`trainer/bank.js`) holds every built-in task, the open questions
-described below, and any task trainers on this device have made. Questions are copied into the
+described below, simulations and questions written for CATs that trainees have
+not met in practice (`trainer/cats.js`), and any task trainers on this device have made. Questions are copied into the
 module and can be reworded. Built-in simulations are used as they are, because
 DigiLit's own code marks them: a module using them needs an up-to-date copy of
 DigiLit wherever it is published. For a CAT the draft prefers tasks trainees
@@ -90,6 +91,12 @@ PowerPoint, a browser or email.
 To make a simulation, set the starting point, do the task yourself, then tick
 which of the changes DigiLit noticed should earn marks. Trainees can earn part
 of the marks. **Try this task** runs it exactly as a trainee will see it.
+
+**Tutorials.** A step-by-step tutorial can be turned into a simulation. Choose
+one under *Make your own task* or *Reading and tutorials*: the simulator opens
+ready for it with the steps beside it. Follow them once, then choose the marks.
+Steps from any other tutorial can be pasted in with *Follow a tutorial's steps*.
+Trainees never see the steps. DigiLit's own tutorials are in `trainer/tutorials.js`.
 
 **Reading and tutorials** lists free teaching material for each learning outcome.
 Its ready-made questions are in the bank.
@@ -241,7 +248,7 @@ A simulation:
 `s.sent`, `s.folders`, `s.vfs` for mail.
 
 Add a new module by calling `M(...)` in `js/modules.js`, creating
-`banks/<id>.js`, and adding it to `index.html`, to `LATER` in `trainer/trainer.js` and to `trainer/sw.js`.
+`banks/<id>.js`, and adding it to `REST` in `js/engine.js`, to `LATER` in `trainer/trainer.js` and to `trainer/sw.js`.
 
 Two settings live at the bottom of `js/core.js`: `passMark` and the
 institution name printed on certificates.
