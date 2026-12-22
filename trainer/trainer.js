@@ -135,6 +135,50 @@
 
   function pct(a) { return Math.round(a.score * 100) + '%'; }
 
+  /* ---------------- Create, loaded when it is first opened ---------------- */
+
+  var CREATE = ['create', 'module', 'make', 'task', 'try', 'publish', 'resources'];
+  /* in the order they must run; sw.js keeps the same files for offline use */
+  var LATER = [
+    '../js/vfs.js', '../js/sim-os.js', '../js/sim-browser.js', '../js/sim-mail.js', '../js/sim-office.js',
+    '../js/simkit.js', '../js/items.js', '../banks/bcs.js', '../banks/win10.js', '../banks/win11.js', '../banks/connect.js',
+    '../banks/word.js', '../banks/excel.js', '../banks/ppt.js', '../banks/datainfo.js', '../banks/net.js',
+    '../banks/infolit.js', '../banks/email.js', '../banks/collab.js', '../banks/clouddocs.js', '../banks/social.js',
+    '../banks/distlearn.js', '../banks/cyberlaw.js', '../banks/cybersafe.js', '../banks/footprint.js',
+    '../banks/onlinejobs.js', '../banks/jobentry.js', '../banks/career.js', '../banks/payments.js',
+    '../banks/telehealth.js', 'resources/library.js', 'bank.js', 'create.js'];
+
+  D.create = { views: null, leave: function () {}, find: function (id) {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem('digilit.modules')).modules; } catch (e) {}
+    return list.concat(D.custom.published).filter(function (m) { return m.id === id; })[0] || null;
+  } };
+
+  function script(src) {
+    return new Promise(function (ok, fail) {
+      var n = el('script', { src: src, onload: ok, onerror: fail });
+      n.async = false;                 /* keeps them in order; must be set before it is added */
+      document.head.appendChild(n);
+    });
+  }
+
+  var coming = null, reader = null;
+  function loadCreate() { return coming || (coming = Promise.all(LATER.map(script))); }
+
+  /* the code reader is the largest file here, and only Scan needs it */
+  function loadReader() {
+    return reader || (reader = script('../js/jsqr.js').catch(function (e) { reader = null; throw e; }));
+  }
+
+  function viewCreate(main, r) {
+    if (D.create.views) return D.create.views[r.view](main, r.arg);
+    main.appendChild(el('p', { class: 'muted', role: 'status', text: 'Opening…' }));
+    loadCreate().then(function () { if (CREATE.indexOf(route().view) !== -1) render(); }, function () {
+      D.clear(main).appendChild(el('p', { text: 'Create could not be opened. Check the internet connection, then try again.' }));
+      main.appendChild(btn('Try again', function () { location.reload(); }, true));
+    });
+  }
+
   /* ---------------- shell ---------------- */
 
   var stopCamera = function () {};
@@ -156,7 +200,7 @@
       el('a', { class: 'brand', href: '#scan',
         html: '<span class="brand-mark" aria-hidden="true"></span><span class="brand-text"><b>DigiLit Trainer</b><em>Results and milestones</em></span>' }),
       el('nav', { class: 'tr-tabs', 'aria-label': 'Sections' }, [['scan', 'Scan'], ['students', 'Students'], ['records', 'Records'], ['create', 'Create']].map(function (t) {
-        var on = r.view === t[0] || (r.view === 'student' && t[0] === 'students') || (t[0] === 'create' && D.create.views[r.view]);
+        var on = r.view === t[0] || (r.view === 'student' && t[0] === 'students') || (t[0] === 'create' && CREATE.indexOf(r.view) !== -1);
         return el('a', { href: '#' + t[0], text: t[1], 'aria-current': on ? 'page' : null });
       }))
     ]));
@@ -165,7 +209,7 @@
     if (r.view === 'students') viewStudents(main);
     else if (r.view === 'student') viewStudent(main, r.arg);
     else if (r.view === 'records') viewRecords(main);
-    else if (D.create.views[r.view]) D.create.views[r.view](main, r.arg);
+    else if (CREATE.indexOf(r.view) !== -1) viewCreate(main, r);
     else viewScan(main);
   }
 
@@ -194,7 +238,7 @@
     var g = c.getContext('2d', { willReadFrequently: true });
     g.drawImage(source, sx || 0, sy || 0, sw, sh, 0, 0, c.width, c.height);
     var img = g.getImageData(0, 0, c.width, c.height);
-    var hit = jsQR(img.data, c.width, c.height, { inversionAttempts: side ? 'dontInvert' : 'attemptBoth' });
+    var hit = window.jsQR && jsQR(img.data, c.width, c.height, { inversionAttempts: side ? 'dontInvert' : 'attemptBoth' });
     return hit && hit.data;
   }
 
@@ -205,6 +249,8 @@
     var frame = el('div', { class: 'tr-cam' }, [video, msg]);
     var out = el('div', { 'aria-live': 'polite' });
     var last = '', lastSeen = 0;
+    var NO_READER = 'The code reader could not be loaded. Check the internet connection, then reload this page.';
+    loadReader().catch(function () { problem(NO_READER); });
 
     main.appendChild(el('h1', { class: 'tr-h1', text: 'Scan a result' }));
     main.appendChild(el('div', { class: 'tr-scan' }, [
@@ -227,9 +273,10 @@
     function readPhoto(file) {
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function () {
-        var text = readCode(img, img.naturalWidth, img.naturalHeight);
-        URL.revokeObjectURL(url);
-        if (text) take(text); else problem('No QR code found in that picture. Get closer and keep the whole code in view.');
+        loadReader().then(function () {
+          var text = readCode(img, img.naturalWidth, img.naturalHeight);
+          if (text) take(text); else problem('No QR code found in that picture. Get closer and keep the whole code in view.');
+        }, function () { problem(NO_READER); }).then(function () { URL.revokeObjectURL(url); });
       };
       img.onerror = function () { URL.revokeObjectURL(url); problem('That file could not be opened as a picture.'); };
       img.src = url;

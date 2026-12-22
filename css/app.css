@@ -2,9 +2,6 @@
    Complete interface redesign with surgical precision layout, OKLCH perceptually
    uniform colors, and refined typography. Preserves all functionality and simulators. */
 
-/* Import Variant 1 fonts - Archivo & JetBrains Mono for clinical precision */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
 :root {
   /* OKLCH perceptually uniform color system - clinical blue tint at 240° */
   --neutral-950: oklch(0.15 0.008 240);

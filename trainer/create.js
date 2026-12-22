@@ -101,8 +101,8 @@
 
   function move(list, i, d) { var t = list[i]; list[i] = list[i + d]; list[i + d] = t; }
 
-  function newModule(category) {
-    var m = { id: newId(), name: '', blurb: '', author: (store.modules[0] || {}).author || '', category: category || 'custom', counts: false,
+  function newModule() {
+    var m = { id: newId(), name: '', blurb: '', author: (store.modules[0] || {}).author || '', category: 'custom', counts: false, shuffle: true,
       pass: Math.round(D.config.passMark * 100), skills: [], nextSkill: 1, tasks: [], updated: Date.now() };
     store.modules.push(m); saveSoon();
     return m;
@@ -111,20 +111,10 @@
   /* ---------------- resources to build tasks from ---------------- */
 
   function viewResources(main) {
-    var L = D.library, target = '';
+    var L = D.library;
     main.appendChild(el('a', { class: 'backlink', href: '#create', text: '‹ All modules' }));
-    main.appendChild(el('h1', { class: 'tr-h1', text: 'Resources' }));
-    main.appendChild(el('p', { text: 'Free teaching material for each learning outcome, to build your tasks from. Reading is stored with DigiLit and opens without internet; links under “On the web” need it.' }));
-
-    var said = el('p', { class: 'tr-note', role: 'status' });
-    var into = el('select', { class: 'dl-select', 'aria-label': 'Add questions to' });
-    function fill() {
-      D.clear(into).appendChild(el('option', { value: '', text: 'A new module' }));
-      all().forEach(function (m) { into.appendChild(el('option', { value: m.id, text: m.name || 'Untitled module', selected: m.id === target ? 'selected' : null })); });
-    }
-    into.addEventListener('change', function () { target = into.value; });
-    fill();
-    main.appendChild(el('div', { class: 'cr-into' }, [el('b', { text: 'Add questions to' }), into, said]));
+    main.appendChild(el('h1', { class: 'tr-h1', text: 'Reading and tutorials' }));
+    main.appendChild(el('p', { text: 'Free teaching material for each learning outcome, to build your tasks from. Ready-made questions are in the bank, inside each module. Reading is stored with DigiLit and opens without internet; links under “On the web” need it.' }));
 
     L.outcomes.forEach(function (o) {
       var cat = D.categories.filter(function (c) { return c.id === o.id; })[0];
@@ -136,22 +126,7 @@
       main.appendChild(el('section', { class: 'card' }, [
         el('h2', { text: cat.name }),
         o.gap ? el('p', { class: 'muted', text: o.gap }) : null,
-        links(o.read, 'Stored reading'), links(o.web, 'On the web'),
-        o.questions.length ? el('details', { class: 'cr-bank' }, [
-          el('summary', { text: plural(o.questions.length, 'ready-made question') }),
-          el('ul', o.questions.map(function (q) {
-            return el('li', [el('div', [el('b', { text: q.prompt }), el('small', { text: 'Answer: ' + q.options[q.answer] })]),
-              mini('Add', 'Add this question: ' + q.prompt, function () {
-                var m = target ? mine(target) : newModule(o.id);
-                if (!m) return;
-                if (!m.name && !target) m.name = cat.name.split(' · ')[0] + ' questions';
-                var t = { id: D.record.newId(), type: 'choice', prompt: q.prompt, note: '', credit: L.credit, marks: 1, skill: 0, options: q.options.slice(), answer: q.answer };
-                setSkill(m, t, q.skill); m.tasks.push(t); touch(m);
-                target = m.id; fill();
-                D.clear(said).appendChild(document.createTextNode('✓ Added to ' + (m.name || 'Untitled module') + ' (' + plural(m.tasks.length, 'task') + '). '));
-                said.appendChild(el('a', { href: '#module/' + m.id, text: 'Open it' }));
-              })]);
-          }))]) : null
+        links(o.read, 'Stored reading'), links(o.web, 'On the web')
       ]));
     });
   }
@@ -161,14 +136,14 @@
   function viewList(main) {
     var note = el('p', { class: 'tr-note', role: 'status' });
     main.appendChild(el('h1', { class: 'tr-h1', text: 'Create' }));
-    main.appendChild(el('p', { text: 'Make your own modules, with your own tasks, simulations and marks. When they are ready, publish them to your trainees.' }));
+    main.appendChild(el('p', { text: 'Say what a module should cover and DigiLit drafts it from the bank. Adjust it, add your own tasks, then publish.' }));
 
     var list = all();
     main.appendChild(el('div', { class: 'action-row cr-top' }, [
       btn('New module', function () {
         go('module/' + newModule().id);
       }, true),
-      btn('Resources', function () { go('resources'); }),
+      btn('Reading and tutorials', function () { go('resources'); }),
       filePicker('Load a module file', { accept: '.json,.js,application/json,text/javascript', multiple: 'multiple' }, function (files) {
         Promise.all(files.map(function (f) { return f.text(); })).then(function (texts) {
           var done = 0, bad = [];
@@ -180,18 +155,7 @@
     ]));
     main.appendChild(note);
 
-    if (!list.length) {
-      main.appendChild(el('section', { class: 'card' }, [
-        el('h2', { text: 'How it works' }),
-        el('ol', { class: 'cr-steps' }, [
-          'Make a module and add tasks to it: questions, pictures, or simulations of Windows, Word, Excel, PowerPoint, email and the web.',
-          'For a simulation, set the starting point, do the task yourself, then tick what should earn marks.',
-          'Try the module as a trainee, then publish it.'
-        ].map(function (t) { return el('li', { text: t }); }))
-      ]));
-      return;
-    }
-
+    if (!list.length) return;
     main.appendChild(el('ul', { class: 'tr-list cr-list' }, list.map(function (m) {
       var site = live(m.id), probs = C.moduleProblems(m);
       var state = probs.length ? 'Not finished' : !site ? 'Not published' : same(site, m) ? 'Published' : 'Changed since published';
@@ -201,7 +165,7 @@
         el('small', { class: 'cr-state' + (state === 'Published' ? ' is-ok' : ''), text: state })
       ])]);
     })));
-    publishCard(main, list);
+    main.appendChild(btn('Publish to trainees', function () { go('publish'); }));
   }
 
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
@@ -238,34 +202,45 @@
       'window.DIGILIT.loadCustom(' + JSON.stringify(bundle(mods)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + ');\n';
   }
 
-  function publishCard(main, list) {
-    var box = el('section', { class: 'card' });
-    main.appendChild(box);
+  function viewPublish(main, id) {
+    var list = all(), m = id && find(id), probs = m ? C.moduleProblems(m) : [];
+    main.appendChild(el('a', { class: 'backlink', href: m ? '#module/' + id : '#create', text: m ? '‹ Back to editing' : '‹ All modules' }));
+    main.appendChild(el('h1', { class: 'tr-h1', text: 'Publish' }));
+    if (probs.length) {
+      main.appendChild(el('p', { text: '“' + (m.name || 'Untitled module') + '” is not ready yet.' + (live(id) ? ' Trainees keep the version already published.' : '') }));
+      main.appendChild(problemsBox(probs));
+    }
     /* half-finished changes to a published module must not take it down: the
        published version stays until they are done */
-    var ready = list.map(function (m) { return C.moduleProblems(m).length ? live(m.id) : m; }).filter(Boolean);
-    box.appendChild(el('h2', { text: 'Publish' }));
-    if (!ready.length) { box.appendChild(el('p', { class: 'muted', text: 'Finish a module first. Open it to see what is still to do.' })); return; }
-    box.appendChild(el('p', { text: 'Trainees will see the modules ticked here, and no others.' }));
-    box.appendChild(el('ul', { class: 'cr-ticks' }, ready.map(function (m) {
-      var c = el('input', { type: 'checkbox', checked: store.off[m.id] ? null : 'checked' });
-      c.addEventListener('change', function () { if (c.checked) delete store.off[m.id]; else store.off[m.id] = true; saveSoon(); });
-      return el('li', [el('label', [c, ' ' + m.name])]);
+    var ready = list.map(function (x) { return C.moduleProblems(x).length ? live(x.id) : x; }).filter(Boolean);
+    if (!ready.length) { if (!probs.length) main.appendChild(el('p', { class: 'muted', text: 'There is no finished module to publish yet.' })); return; }
+    main.appendChild(el('p', { text: 'Trainees will see the modules ticked here, and no others.' }));
+    main.appendChild(el('ul', { class: 'cr-ticks' }, ready.map(function (x) {
+      var c = el('input', { type: 'checkbox', checked: store.off[x.id] ? null : 'checked' });
+      c.addEventListener('change', function () { if (c.checked) delete store.off[x.id]; else store.off[x.id] = true; saveSoon(); });
+      return el('li', [el('label', [c, el('span', [el('b', { text: x.name }), el('small', { text: plural(x.tasks.length, 'task') + ', ' + plural(total(x), 'mark') + ', pass mark ' + x.pass + '%' })])])]);
     })));
-    var how = el('div', { class: 'cr-how' });
-    box.appendChild(btn('Get the file for trainees', function () {
+    var how = el('div', { class: 'cr-how', role: 'status' });
+    function save(site) {
       latest().then(function (fresh) {
         /* someone may have published since this page was opened: keep their modules */
-        var extra = fresh.filter(function (f) { return !list.some(function (m) { return m.id === f.id; }); });
-        var chosen = ready.filter(function (m) { return !store.off[m.id]; }).map(function (m) {
-          return fresh.filter(function (f) { return f.id === m.id && f.updated > m.updated; })[0] || m;
+        var extra = fresh.filter(function (f) { return !list.some(function (x) { return x.id === f.id; }); });
+        var chosen = ready.filter(function (x) { return !store.off[x.id]; }).map(function (x) {
+          return fresh.filter(function (f) { return f.id === x.id && f.updated > x.updated; })[0] || x;
         }).concat(extra);
         D.download('modules.js', publishText(chosen), 'text/javascript');
-        D.clear(how).appendChild(instructions(chosen.length, extra));
+        D.clear(how).appendChild(instructions(chosen, extra, site));
+        if (site) window.open(uploadPage(), '_blank', 'noopener');
       });
-    }, true));
-    box.appendChild(how);
+    }
+    main.appendChild(el('div', { class: 'cr-ways' }, [
+      el('section', [el('h2', { text: 'Live website' }), el('p', { text: 'Saves the file and opens the page on GitHub where you upload it.' }), btn('Save and open GitHub', function () { save(true); }, true)]),
+      el('section', [el('h2', { text: 'Lab computers' }), el('p', { text: 'Saves the file for you to copy into the “custom” folder on each computer.' }), btn('Save the file', function () { save(false); })])
+    ]));
+    main.appendChild(how);
   }
+
+  function uploadPage() { return 'https://github.com/' + D.config.repo + '/upload/main/custom'; }
 
   function latest() {
     if (location.protocol === 'file:') return Promise.resolve([]);
@@ -273,108 +248,354 @@
       .catch(function () { return []; });
   }
 
-  function instructions(n, extra) {
-    var up = 'https://github.com/' + D.config.repo + '/upload/main/custom';
+  function instructions(mods, extra, site) {
+    var steps = site ? [
+      ['Sign in on ', el('a', { href: uploadPage(), target: '_blank', rel: 'noopener', text: 'the GitHub page' }), ' that opened.'],
+      ['Drag modules.js onto it and choose “Commit changes”.'],
+      ['Wait a few minutes, then reload DigiLit.']
+    ] : [
+      ['Copy modules.js into the “custom” folder inside the DigiLit folder, replacing the one there.'],
+      ['Reload DigiLit on each computer. Do this for every copy, unless they share one folder.']
+    ];
+    /* a copy of DigiLit from before the bank would leave such a module out */
+    if (!site && mods.some(function (m) { return m.tasks.some(function (t) { return t.type === 'bank'; }); })) {
+      steps.unshift(['These modules use ready-made simulations, so each computer needs an up-to-date copy of the DigiLit folder.']);
+    }
     return el('div', [
-      el('p', { class: 'cr-ready', text: '✓ modules.js saved to your downloads, with ' + plural(n, 'module') + ' in it.' }),
+      el('p', { class: 'cr-ready', text: '✓ modules.js saved to your downloads, with ' + plural(mods.length, 'module') + ' in it.' }),
       extra.length ? el('p', { text: 'It also includes ' + extra.map(function (m) { return '“' + m.name + '”'; }).join(', ') + ', published by someone else since you opened this page.' }) : null,
-      el('p', { text: 'The file must be called exactly modules.js. If your computer named it “modules (1).js”, rename it first.' }),
-      el('h3', { text: 'Live website' }),
-      el('ol', { class: 'cr-steps' }, [
-        el('li', ['Open ', el('a', { href: up, target: '_blank', rel: 'noopener', text: 'the custom folder on GitHub' }), ' and sign in.']),
-        el('li', { text: 'Drag modules.js onto the page and choose “Commit changes”.' }),
-        el('li', { text: 'Wait a few minutes, then reload DigiLit.' })
-      ]),
-      el('h3', { text: 'Lab computers' }),
-      el('ol', { class: 'cr-steps' }, [
-        el('li', { text: 'Copy modules.js into the “custom” folder inside the DigiLit folder, replacing the one there.' }),
-        el('li', { text: 'Reload DigiLit on each computer. Do this for every copy, unless they share one folder.' })
-      ])
+      el('ol', { class: 'cr-steps' }, steps.map(function (s) { return el('li', s); })),
+      el('p', { class: 'muted', text: 'The file must be called exactly modules.js. If your computer named it “modules (1).js”, rename it first.' })
     ]);
   }
 
-  /* ---------------- one module ---------------- */
+  /* ---------------- one module: the test, and what goes into it ---------------- */
 
   function missing(main) {
     main.appendChild(el('p', { text: 'That is not on this device any more.' }));
     main.appendChild(el('a', { class: 'backlink', href: '#create', text: '‹ All modules' }));
   }
 
+  function short(cat) { return cat.id === 'rvnp-ext' ? 'Extra' : cat.name.split(' · ')[0]; }
+  function outcomes() { return D.categories.filter(function (c) { return c.id !== 'custom'; }); }
+  function loName(id) { var c = outcomes().filter(function (x) { return x.id === id; })[0]; return c ? short(c) : ''; }
+
+  function toggle(text, on, onclick, label) {
+    return el('button', { class: 'cr-chip', type: 'button', 'aria-pressed': on ? 'true' : 'false', text: text, title: label, 'aria-label': label, onclick: onclick });
+  }
+
+  /* where the trainer was in each module, while the app stays open */
+  var place = {};
+
   function viewModule(main, id) {
     var m = mine(id);
     if (!m) return missing(main);
-    function set(k) { return function (v) { m[k] = v; touch(m); check(); }; }
-    var todo = el('div'), countsRow = el('div');
-    function check() { D.clear(todo).appendChild(problemsBox(C.moduleProblems(m))); }
+    main.classList.add('cr-wide');
+    var at = place[id] = place[id] || { sel: null, tab: 'preview', q: '', kind: 'all', gone: {} };
+    /* auto: nothing has been changed by hand, so a new choice can make a new draft */
+    var d = m.draft || { los: outcomes().some(function (c) { return c.id === m.category; }) ? [m.category] : [], marks: total(m) || 20, cat: false, auto: !m.tasks.length };
+    var bank = D.bank.all(all(), m.id), byKey = {};
+    bank.forEach(function (e) { byKey[D.bank.key(e.task)] = e; });
+    function entryOf(t) { return t.src || t.type === 'bank' ? byKey[D.bank.key(t)] : null; }
+    function taken() { var o = {}; m.tasks.forEach(function (t) { o[D.bank.key(t)] = true; }); return o; }
+    function selected() { return m.tasks.filter(function (t) { return t.id === at.sel; })[0] || m.tasks[0]; }
 
-    function drawCounts() {
-      D.clear(countsRow);
-      if (m.category === 'custom') return;
-      var c = el('input', { type: 'checkbox', checked: m.counts ? 'checked' : null });
-      c.addEventListener('change', function () { m.counts = c.checked; touch(m); });
-      countsRow.appendChild(el('label', { class: 'cr-check' }, [c, el('span', [
-        el('b', { text: 'Required for this learning outcome' }),
-        el('small', { text: 'Every student will then have to pass it, including those who already finished the outcome. Leave it off to make it an extra.' })])]));
+    /* ---- changes, each of which can be undone ---- */
+
+    var toast = el('div', { class: 'cr-toast', role: 'status' }), hide = null;
+    function say(text, undo) {
+      clearTimeout(hide);
+      D.clear(toast).appendChild(el('span', { text: text }));
+      if (undo) toast.appendChild(el('button', { type: 'button', text: 'Undo', onclick: function () { undo(); say('Undone.'); } }));
+      toast.classList.add('is-on');
+      hide = setTimeout(function () { toast.classList.remove('is-on'); }, 8000);
+    }
+    function change(text, fn, keepsAuto) {
+      var was = copy({ tasks: m.tasks, skills: m.skills, draft: d }), sel = at.sel;
+      if (fn() === false) return;
+      if (!keepsAuto) d.auto = false;
+      m.draft = d; touch(m); drawAll();
+      say(text, function () { m.tasks = was.tasks; m.skills = was.skills; d = m.draft = was.draft; at.sel = sel; touch(m); drawAll(); });
+    }
+
+    function taskFrom(e, marks) {
+      var t = Object.assign(copy(e.task), { id: D.record.newId(), src: 1, note: d.cat ? '' : e.note });
+      if (t.type !== 'sim') t.marks = marks || e.marks;
+      setSkill(m, t, e.skill || e.prompt);
+      return t;
+    }
+
+    /* the trainer's own and reworded tasks stay; the rest are chosen again */
+    function draft() {
+      var own = m.tasks.filter(function (t) { return !t.src; }), had = taken();
+      m.tasks = own;
+      var left = d.marks - total(m), fresh = {};
+      /* on "Draft again", prefer tasks that were not in the last draft */
+      var keep = taken();
+      Object.keys(had).forEach(function (k) { fresh[k] = true; });
+      var picked = D.bank.draft(bank, d, left, fresh);
+      if (picked.reduce(function (n, p) { return n + p.marks; }, 0) < left) picked = D.bank.draft(bank, d, left, keep);
+      m.tasks = own.concat(picked.map(function (p) { return taskFrom(p.entry, p.marks); }));
+      /* skills nothing uses any more, unless results may already mention them */
+      if (!live(m.id)) m.skills = m.skills.filter(function (s) { return m.tasks.some(function (t) { return t.skill === s.n; }); });
+      at.sel = null; at.tab = 'preview';
+    }
+    function setUp(fn) {
+      if (d.auto) change('New draft ready.', function () { fn(); draft(); }, true);
+      else { fn(); m.draft = d; touch(m); drawAll(); }
+    }
+
+    /* ---- the choices ---- */
+
+    var setup = el('div', { class: 'cr-setup' }), list = el('section'), side = el('section', { class: 'cr-side' });
+    var tryBtn = btn('Try it', function () { go('try/' + m.id); });
+
+    function drawSetup() {
+      var marks = input(d.marks || '', function () {}, { type: 'number', min: '1', max: '100', class: 'dl-input cr-marks' });
+      marks.addEventListener('change', function () {
+        var n = Math.round(Number(marks.value));
+        if (n >= 1 && n <= 100) setUp(function () { d.marks = n; }); else marks.value = d.marks;
+      });
+      D.clear(setup).appendChild(el('div', { class: 'cr-group' }, [el('span', { text: 'Outcomes' }), el('div', { class: 'cr-chips' }, outcomes().map(function (c) {
+        var on = d.los.indexOf(c.id) !== -1;
+        return toggle(short(c), on, function () { setUp(function () { d.los = on ? d.los.filter(function (x) { return x !== c.id; }) : d.los.concat(c.id); }); }, c.name);
+      }))]));
+      setup.appendChild(el('label', { class: 'cr-group' }, [el('span', { text: 'Total marks' }), marks]));
+      setup.appendChild(el('div', { class: 'cr-group' }, [el('span', { text: 'For' }), el('div', { class: 'cr-chips' }, [false, true].map(function (cat) {
+        return toggle(cat ? 'CAT' : 'Practice', d.cat === cat, function () {
+          if (d.cat === cat) return;
+          setUp(function () {
+            d.cat = cat;
+            /* the built-in hints give the method away, so a CAT goes without them */
+            m.tasks.forEach(function (t) { var e = entryOf(t); if (e) t.note = cat ? '' : e.note; });
+          });
+        });
+      }))]));
+      setup.appendChild(btn(m.tasks.length ? 'Draft again' : 'Draft the test', function () {
+        change('New draft ready.', function () { draft(); d.auto = true; }, true);
+      }, !m.tasks.length, { disabled: !d.los.length }));
+    }
+
+    /* ---- the tasks ---- */
+
+    var sum = el('h2');
+    function drawSum() {
+      var n = total(m);
+      sum.textContent = m.tasks.length ? plural(m.tasks.length, 'task') + ', ' + plural(n, 'mark') + (d.auto || n === d.marks ? '' : ' (you asked for ' + d.marks + ')') : 'No tasks yet';
+      tryBtn.disabled = !m.tasks.some(function (t) { return !C.taskProblems(t).length; });
+    }
+    function advice() {
+      if (!m.tasks.length) return d.los.length ? null : 'Choose the outcomes this module covers. DigiLit then drafts it for you to adjust.';
+      if (d.auto && total(m) < d.marks) return 'The bank has only ' + plural(total(m), 'mark') + ' of tasks for this. Add another outcome, or make your own task.';
+      var met = m.tasks.filter(function (t) { var e = entryOf(t); return e && !e.fresh; }).length;
+      return d.cat && met ? met + ' of these ' + m.tasks.length + ' tasks are already in DigiLit, so trainees may have practised them.' : null;
+    }
+    function meta(e, t) {
+      var lo = loName(e ? e.lo : ''), bad = t && C.taskProblems(t).length;
+      return [e ? e.kind : D.bank.kindOf(t), lo, bad ? 'not finished' : !e ? 'Your own' : e.from ? 'From “' + e.from + '”' : e.fresh ? 'New to trainees' : 'Already in DigiLit'].filter(Boolean).join(' · ');
+    }
+
+    function drawList() {
+      drawSum();
+      var note = advice();
+      D.clear(list).appendChild(el('div', { class: 'cr-head' }, [sum, el('a', { class: 'cr-link', href: '#make/' + m.id, text: 'Make your own task' })]));
+      if (note) list.appendChild(el('p', { class: 'cr-prompt', text: note }));
+      list.appendChild(el('ol', { class: 'cr-tasks' }, m.tasks.map(function (t, i) {
+        var e = entryOf(t), on = selected() === t, name = 'task ' + (i + 1);
+        var marks = t.type === 'sim' ? el('span', { class: 'cr-fixed', title: 'Set by what the task marks. Edit the task to change it.', text: plural(C.marksOf(t) || 0, 'mark') })
+          : marksInput(t.marks, function (v) { t.marks = v; d.auto = false; m.draft = d; touch(m); drawSum(); }, 'Marks for ' + name);
+        return el('li', { class: on ? 'is-on' : '' }, [
+          el('button', { class: 'cr-open', type: 'button', 'aria-label': 'Show ' + name + ': ' + (t.prompt || 'Untitled task'), 'aria-current': on ? 'true' : null, onclick: function () {
+            at.sel = t.id; at.tab = 'preview'; drawList(); drawSide();
+            if (side.getBoundingClientRect().top > window.innerHeight * 0.8) side.scrollIntoView();
+          } }, [el('span', { class: 'cr-n', text: String(i + 1) }), el('span', [el('b', { text: t.prompt || 'Untitled task' }), el('small', { text: meta(e, t) })])]),
+          el('span', { class: 'cr-rowbtns' }, [marks,
+            e ? el('button', { class: 'cr-link', type: 'button', text: 'Swap', 'aria-label': 'Swap ' + name, onclick: function () { swap(t, e); } })
+              : el('a', { class: 'cr-link', href: '#task/' + m.id + '.' + t.id, text: 'Edit', 'aria-label': 'Edit ' + name }),
+            el('button', { class: 'cr-x', type: 'button', text: '✕', title: 'Remove', 'aria-label': 'Remove ' + name, onclick: function () {
+              change('Task removed.', function () { m.tasks.splice(m.tasks.indexOf(t), 1); });
+            } })])
+        ]);
+      })));
+    }
+
+    function swap(t, e) {
+      at.gone[D.bank.key(t)] = true;
+      var next = D.bank.swap(bank, e, Object.assign(taken(), at.gone));
+      if (!next) {                         /* been through them all: start round again */
+        at.gone = {};
+        next = D.bank.swap(bank, e, taken());
+      }
+      if (!next) { say('Nothing else like this is left in the bank.'); return; }
+      change(D.norm(next.skill) === D.norm(e.skill) ? 'Swapped for a task on the same skill.' : 'Swapped for a similar task.', function () {
+        var n = taskFrom(next, t.marks);
+        m.tasks[m.tasks.indexOf(t)] = n; at.sel = n.id; at.tab = 'preview';
+      });
+    }
+
+    /* ---- beside them: the chosen task, or the bank ---- */
+
+    function drawSide() {
+      closeSim();
+      D.clear(side).appendChild(el('div', { class: 'cr-tabs' }, [['preview', 'Preview'], ['bank', 'Add from the bank']].map(function (x) {
+        return el('button', { type: 'button', text: x[1], 'aria-pressed': at.tab === x[0] ? 'true' : 'false', onclick: function () { at.tab = x[0]; drawSide(); } });
+      })));
+      if (at.tab === 'bank') drawBank(); else drawPreview();
+    }
+
+    function drawPreview() {
+      var t = selected();
+      if (!t) { side.appendChild(el('p', { class: 'muted', text: 'The task you choose is shown here.' })); return; }
+      var skill = m.skills.filter(function (s) { return s.n === t.skill; })[0], i = m.tasks.indexOf(t), bad = C.taskProblems(t);
+      side.appendChild(el('p', { class: 'cr-ask', text: t.prompt || 'Untitled task' }));
+      if (t.note) side.appendChild(el('p', { class: 'item-note', text: t.note }));
+      if (bad.length) side.appendChild(problemsBox(bad));
+      else side.appendChild(picture(C.item(m, t)));
+      if (skill) side.appendChild(el('p', { class: 'muted cr-skill', text: 'Skill: ' + skill.text }));
+      if (t.credit) side.appendChild(el('p', { class: 'item-credit', text: t.credit }));
+      side.appendChild(el('div', { class: 'cr-add' }, [
+        el('a', { class: 'dl-btn dl-btn-ghost', href: '#task/' + m.id + '.' + t.id, text: 'Edit' }),
+        btn('Move up', function () { shift(t, -1); }, false, { disabled: i === 0 }),
+        btn('Move down', function () { shift(t, 1); }, false, { disabled: i === m.tasks.length - 1 }),
+        t.type === 'bank' ? null : btn('Copy', function () { change('Task copied.', function () { var c = copy(t); c.id = D.record.newId(); delete c.src; m.tasks.splice(i + 1, 0, c); at.sel = c.id; }); })
+      ]));
+    }
+    function shift(t, by) {
+      change('Task moved.', function () { move(m.tasks, m.tasks.indexOf(t), by); at.sel = t.id; });
+    }
+
+    /* A look at the task. Simulators are drawn at full size and scaled to fit, and
+       cannot be clicked here: "Try it" is for that. */
+    function picture(item) {
+      if (item.type === 'sim' || item.type === 'hotspot' || item.type === 'spot') {
+        var body = el('div', { class: 'item-body item-' + item.type }), frame = el('div', { class: 'cr-frame', inert: 'inert', 'aria-hidden': 'true' }, [body]);
+        setTimeout(function () {
+          if (!frame.isConnected) return;
+          D.itemTypes[item.type].render(body, item, { setAnswer: function () {}, getAnswer: function () {}, attach: function (inst) { open = inst; } });
+          var k = Math.min(1, frame.clientWidth / 940);
+          if (item.type === 'sim') { body.style.width = '940px'; body.style.transform = 'scale(' + k + ')'; frame.style.height = body.offsetHeight * k + 'px'; }
+        }, 0);
+        return frame;
+      }
+      var right = item.type === 'choice' ? [item.answer] : item.type === 'multi' ? item.answer : null;
+      var lines = item.options || item.accept || item.steps || item.left.map(function (l, i) { return l + ' → ' + item.right[item.answer[i]]; });
+      return el(item.type === 'order' ? 'ol' : 'ul', { class: 'cr-answers is-' + item.type }, lines.map(function (x, i) {
+        return el('li', [el('span', { text: x }), right && right.indexOf(i) !== -1 ? el('b', { text: 'Right answer' }) : null]);
+      }));
+    }
+
+    function drawBank() {
+      var box = input(at.q, function (v) { at.q = v; results(); }, { type: 'search', placeholder: 'folder, chart, phishing' });
+      var kinds = el('div', { class: 'cr-chips' }), found = el('p', { class: 'muted', role: 'status' }), out = el('ul', { class: 'cr-hits' });
+      side.appendChild(field('Search the bank', box));
+      side.appendChild(kinds); side.appendChild(found); side.appendChild(out);
+      side.appendChild(el('p', [el('a', { class: 'cr-link', href: '#resources', text: 'Reading and tutorials for each outcome' })]));
+      results();
+
+      function results() {
+        var q = D.norm(at.q), words = q.split(' '), have = taken();
+        D.clear(kinds);
+        [['all', 'All'], ['sim', 'Simulations'], ['q', 'Questions'], ['mine', 'Made by trainers']].forEach(function (k) {
+          if (k[0] === 'mine' && !bank.some(function (e) { return e.from; })) return;
+          kinds.appendChild(toggle(k[1], at.kind === k[0], function () { at.kind = k[0]; results(); }));
+        });
+        var hits = bank.filter(function (e) {
+          if (have[D.bank.key(e.task)]) return false;
+          if (at.kind === 'mine' ? !e.from : at.kind !== 'all' && (at.kind === 'sim') !== e.sim) return false;
+          if (!q) return at.kind === 'mine' || !d.los.length || d.los.indexOf(e.lo) !== -1;
+          var text = D.norm(e.prompt + ' ' + e.skill + ' ' + e.kind);
+          return words.every(function (w) { return text.indexOf(w) !== -1; });
+        });
+        found.textContent = plural(hits.length, 'item') + (q ? ' in the whole bank' : at.kind === 'mine' || !d.los.length ? '' : ' in ' + outcomes().filter(function (c) { return d.los.indexOf(c.id) !== -1; }).map(short).join(', '))
+          + (hits.length > 40 ? '. Showing 40: search to narrow it.' : '');
+        D.clear(out);
+        hits.slice(0, 40).forEach(function (e) {
+          out.appendChild(el('li', [el('span', [el('span', { text: e.prompt }), el('small', { text: meta(e) })]),
+            btn('Add', function () {
+              change('Added as task ' + (m.tasks.length + 1) + '.', function () { var t = taskFrom(e); m.tasks.push(t); at.sel = t.id; });
+            }, false, { 'aria-label': 'Add: ' + e.prompt })]));
+        });
+      }
+    }
+
+    /* ---- the rest: name, details, files ---- */
+
+    function details() {
+      function set(k) { return function (v) { m[k] = v; touch(m); }; }
+      function check(key, title, text) {
+        var c = el('input', { type: 'checkbox', checked: m[key] ? 'checked' : null });
+        c.addEventListener('change', function () { m[key] = c.checked; touch(m); });
+        return el('label', { class: 'cr-check' }, [c, el('span', [el('b', { text: title }), el('small', { text: text })])]);
+      }
+      var counts = el('div');
+      function drawCounts() {
+        D.clear(counts);
+        if (m.category !== 'custom') counts.appendChild(check('counts', 'Required for this learning outcome', 'Every student will then have to pass it, including those who already finished the outcome. Leave it off to make it an extra.'));
+      }
+      drawCounts();
+      return el('details', { class: 'cr-details' }, [
+        el('summary', { text: 'Details: your name, pass mark, where it belongs' }),
+        el('div', { class: 'cr-form' }, [
+          field('Your name', input(m.author, set('author'), { maxlength: '80' }), 'Shown to trainees.'),
+          field('What it covers', area(m.blurb, set('blurb'), { rows: '2', maxlength: '300' })),
+          field('Pass mark (%)', input(m.pass, function (v) { set('pass')(Number(v)); }, { type: 'number', min: '1', max: '100' })),
+          field('Where it belongs', pick(m.category, [['custom', 'On its own: Modules from your trainers']].concat(outcomes().map(function (c) { return [c.id, c.name]; })),
+            function (v) { m.category = v; if (v === 'custom') m.counts = false; touch(m); drawCounts(); })),
+          counts,
+          check('shuffle', 'Shuffle the tasks', 'Everyone gets the same tasks, each trainee in a different order.')
+        ]),
+        el('div', { class: 'action-row' }, [
+          btn('Save as a file', function () {
+            D.download('digilit-module-' + (D.norm(m.name).replace(/[^a-z0-9]+/g, '-') || 'untitled') + '.json', JSON.stringify(bundle([m])), 'application/json');
+          }),
+          btn('Copy module', function () {
+            var c = copy(m); c.id = newId(); c.name = (m.name || 'Untitled module') + ' (copy)'; c.updated = Date.now();
+            store.modules.push(c); saveSoon(); go('module/' + c.id);
+          }),
+          btn(live(m.id) ? 'Undo my changes' : 'Delete module', function () {
+            if (!confirm(live(m.id) ? 'Go back to the published version of this module? Your changes will be lost.' : 'Delete “' + (m.name || 'Untitled module') + '” and its tasks? This cannot be undone.')) return;
+            store.modules = store.modules.filter(function (x) { return x.id !== m.id; }); saveSoon(); go('create');
+          })
+        ]),
+        el('p', { class: 'muted', text: 'Your work is saved in this browser as you go. To work on it elsewhere, or keep it safe, save it as a file.' })
+      ]);
+    }
+
+    /* everything is drawn afresh, so put the keyboard and the scroll back where they were */
+    function drawAll() {
+      var was = document.activeElement, label = was && main.contains(was) && (was.getAttribute('aria-label') || was.textContent), top = side.scrollTop;
+      drawSetup(); drawList(); drawSide();
+      side.scrollTop = top;
+      var same = label && [].filter.call(main.querySelectorAll('button, input'), function (n) { return (n.getAttribute('aria-label') || n.textContent) === label; })[0];
+      if (same) same.focus({ preventScroll: true });
     }
 
     main.appendChild(el('a', { class: 'backlink', href: '#create', text: '‹ All modules' }));
-    main.appendChild(el('h1', { class: 'tr-h1', text: m.name || 'New module' }));
-    main.appendChild(todo); check();
-
-    main.appendChild(el('section', { class: 'card' }, [
-      el('h2', { text: 'About the module' }),
-      el('div', { class: 'cr-form' }, [
-        field('Name', input(m.name, set('name'), { maxlength: '80' })),
-        field('Your name', input(m.author, set('author'), { maxlength: '80' }), 'Shown to trainees.'),
-        field('What it covers', area(m.blurb, set('blurb'), { rows: '2', maxlength: '300' })),
-        field('Pass mark (%)', input(m.pass, function (v) { set('pass')(Number(v)); }, { type: 'number', min: '1', max: '100' })),
-        field('Where it belongs', pick(m.category, [['custom', 'On its own: Modules from your trainers']].concat(
-          D.categories.filter(function (c) { return c.id !== 'custom'; }).map(function (c) { return [c.id, c.name]; })),
-          function (v) { m.category = v; if (v === 'custom') m.counts = false; touch(m); drawCounts(); }))
-      ]),
-      countsRow
+    main.appendChild(el('div', { class: 'cr-title' }, [
+      input(m.name, function (v) { m.name = v; touch(m); }, { class: 'cr-name', maxlength: '80', placeholder: 'Name this module', 'aria-label': 'Module name' }),
+      tryBtn, btn('Publish', function () { go('publish/' + m.id); }, true)
     ]));
-    drawCounts();
+    main.appendChild(setup);
+    main.appendChild(el('div', { class: 'cr-cols' }, [list, side]));
+    main.appendChild(details());
+    main.appendChild(toast);
+    drawAll();
+  }
 
-    main.appendChild(el('section', { class: 'card' }, [
-      el('h2', { text: 'Tasks' }),
-      m.tasks.length ? el('ol', { class: 'cr-tasks' }, m.tasks.map(function (t, i) {
-        var bad = C.taskProblems(t).length;
-        return el('li', [
-          el('a', { href: '#task/' + m.id + '.' + t.id }, [el('b', { text: t.prompt || 'Untitled task' }),
-            el('small', { text: (t.type === 'sim' && t.env ? K.name(t.env) + ' simulation' : C.TYPES[t.type]) + ' · ' + plural(C.marksOf(t) || 0, 'mark') + (bad ? ' · not finished' : '') })]),
-          el('span', { class: 'cr-rowbtns' }, [
-            mini('▲', 'Move up', function () { move(m.tasks, i, -1); touch(m); redraw(); }, i === 0),
-            mini('▼', 'Move down', function () { move(m.tasks, i, 1); touch(m); redraw(); }, i === m.tasks.length - 1),
-            mini('Copy', 'Copy this task', function () { var c = copy(t); c.id = D.record.newId(); m.tasks.splice(i + 1, 0, c); touch(m); redraw(); }),
-            mini('✕', 'Delete this task', function () {
-              if (confirm('Delete the task “' + (t.prompt || 'Untitled task') + '”?')) { m.tasks.splice(i, 1); touch(m); redraw(); }
-            })
-          ])
-        ]);
-      })) : el('p', { class: 'muted', text: 'No tasks yet.' }),
-      m.tasks.length ? el('p', { class: 'tr-line' }, [el('b', { text: plural(total(m), 'mark') }), ' in total']) : null,
-      el('h3', { text: 'Add a task' }),
-      el('div', { class: 'cr-add' }, Object.keys(C.TYPES).reverse().map(function (type) {
-        return btn(C.TYPES[type], function () { addTask(m, type); }, type === 'sim');
-      }))
-    ]));
+  /* ---------------- making a task by hand ---------------- */
 
-    main.appendChild(el('div', { class: 'action-row' }, [
-      btn('Try this module', function () { go('try/' + m.id); }, true, { disabled: !m.tasks.some(function (t) { return !C.taskProblems(t).length; }) }),
-      btn('Save as a file', function () {
-        D.download('digilit-module-' + (D.norm(m.name).replace(/[^a-z0-9]+/g, '-') || 'untitled') + '.json', JSON.stringify(bundle([m])), 'application/json');
-      }),
-      btn('Copy module', function () {
-        var c = copy(m); c.id = newId(); c.name = (m.name || 'Untitled module') + ' (copy)'; c.updated = Date.now();
-        store.modules.push(c); saveSoon(); go('module/' + c.id);
-      }),
-      btn(live(m.id) ? 'Undo my changes' : 'Delete module', function () {
-        if (!confirm(live(m.id) ? 'Go back to the published version of this module? Your changes will be lost.' : 'Delete “' + (m.name || 'Untitled module') + '” and its tasks? This cannot be undone.')) return;
-        store.modules = store.modules.filter(function (x) { return x.id !== m.id; }); saveSoon(); go('create');
-      })
-    ]));
-    main.appendChild(el('p', { class: 'muted cr-saved', text: 'Your work is saved in this browser as you go. To work on it elsewhere, or keep it safe, save it as a file. To take a published module away from trainees, untick it under Publish.' }));
+  var ABOUT = { sim: 'Trainees do it in Windows, Word, Excel, PowerPoint, email or a browser. You show DigiLit the right result once.',
+    choice: 'One right answer.', multi: 'More than one right answer.', typein: 'One or two words.', order: 'Steps to sort.', match: 'Two columns to join up.', spot: 'Your own photo or screenshot.' };
+
+  function viewMake(main, id) {
+    var m = mine(id);
+    if (!m) return missing(main);
+    main.appendChild(el('a', { class: 'backlink', href: '#module/' + m.id, text: '‹ ' + (m.name || 'Untitled module') }));
+    main.appendChild(el('h1', { class: 'tr-h1', text: 'Make your own task' }));
+    main.appendChild(el('ul', { class: 'cr-types' }, Object.keys(C.TYPES).reverse().map(function (type) {
+      return el('li', [el('button', { type: 'button', onclick: function () { addTask(m, type); } }, [el('b', { text: C.TYPES[type] }), el('small', { text: ABOUT[type] })])]);
+    })));
+    main.appendChild(el('p', { class: 'muted', text: 'Tasks you finish are kept in the bank, so you can add them to your other modules too.' }));
   }
 
   function addTask(m, type) {
@@ -385,7 +606,10 @@
     if (type === 'order') t.steps = ['', '', ''];
     if (type === 'match') t.pairs = [['', ''], ['', ''], ['', '']];
     if (type === 'sim') t.rules = [];
-    m.tasks.push(t); touch(m); go('task/' + m.id + '.' + t.id);
+    m.tasks.push(t);
+    if (m.draft) m.draft.auto = false;
+    if (place[m.id]) place[m.id].sel = t.id;
+    touch(m); go('task/' + m.id + '.' + t.id);
   }
 
   /* ---------------- one task ---------------- */
@@ -409,7 +633,8 @@
     if (!t) return missing(main);
     main.classList.add('cr-wide');
     var todo = el('div');
-    function changed() { touch(m); D.clear(todo).appendChild(problemsBox(C.taskProblems(t))); }
+    /* once reworded, it is the trainer's own and a new draft will not replace it */
+    function changed() { if (t.type !== 'bank') delete t.src; if (m.draft) m.draft.auto = false; touch(m); D.clear(todo).appendChild(problemsBox(C.taskProblems(t))); }
 
     var skill = m.skills.filter(function (k) { return k.n === t.skill; })[0];
     var skillBox = input(skill ? skill.text : '', function () {}, { list: 'cr-skills', maxlength: '160', placeholder: 'For example: Create folders and organise files' });
@@ -417,11 +642,11 @@
     skillBox.addEventListener('change', function () { setSkill(m, t, skillBox.value); changed(); });
 
     main.appendChild(el('a', { class: 'backlink', href: '#module/' + m.id, text: '‹ ' + (m.name || 'Untitled module') }));
-    main.appendChild(el('h1', { class: 'tr-h1', text: C.TYPES[t.type] }));
+    main.appendChild(el('h1', { class: 'tr-h1', text: C.TYPES[t.type] || 'Ready-made task' }));
     main.appendChild(todo);
     main.appendChild(el('section', { class: 'card' }, [
       el('div', { class: 'cr-form' }, [
-        field('Instruction for the trainee', area(t.prompt, function (v) { t.prompt = v; changed(); }, { rows: '2', maxlength: '600' }),
+        t.type === 'bank' ? el('p', { class: 'cr-prompt', text: t.prompt }) : field('Instruction for the trainee', area(t.prompt, function (v) { t.prompt = v; changed(); }, { rows: '2', maxlength: '600' }),
           t.type === 'sim' ? 'For example: Create a folder called Assignments inside Documents.' : null),
         field('Skill it shows', skillBox, 'Results and milestones are reported by skill. Use the same wording for tasks that show the same skill.'),
         field('Extra note (optional)', input(t.note, function (v) { t.note = v; changed(); })),
@@ -432,7 +657,8 @@
 
     var body = el('div');
     main.appendChild(body);
-    EDIT[t.type](body, t, changed, m);
+    if (EDIT[t.type]) EDIT[t.type](body, t, changed, m);
+    else body.appendChild(el('p', { class: 'muted', text: 'DigiLit marks this task itself, so its instruction and what it checks cannot be changed. To ask for something different, make your own task.' }));
 
     main.appendChild(el('div', { class: 'action-row' }, [
       btn('Try this task', function () {
@@ -925,7 +1151,7 @@
   D.create = {
     find: function (id) { return find(id) || live(id); },
     leave: function () { closeSim(); flush(); },
-    views: { create: viewList, resources: viewResources, module: viewModule, task: viewTask, 'try': viewTry }
+    views: { create: viewList, resources: viewResources, module: viewModule, make: viewMake, publish: viewPublish, task: viewTask, 'try': viewTry }
   };
 
 })(window.DIGILIT);

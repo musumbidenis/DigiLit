@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DigiLit Trainer — scan and keep results</title>
 <meta name="description" content="Scan trainees' DigiLit result codes and keep a record of their milestones.">
-<meta name="theme-color" content="#0a0f13">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="../css/app.css">
-<link rel="stylesheet" href="../css/simulators.css">
 <link rel="stylesheet" href="../css/results.css">
+<link rel="stylesheet" href="../css/simulators.css">
 <link rel="stylesheet" href="trainer.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -23,19 +23,10 @@
 <script src="../js/modules.js"></script>
 <script src="../js/record.js"></script>
 <script src="../js/results.js"></script>
-<script src="../js/jsqr.js"></script>
-<!-- the simulators and task types, for making and trying out tasks -->
-<script src="../js/vfs.js"></script>
-<script src="../js/sim-os.js"></script>
-<script src="../js/sim-browser.js"></script>
-<script src="../js/sim-mail.js"></script>
-<script src="../js/sim-office.js"></script>
-<script src="../js/simkit.js"></script>
-<script src="../js/items.js"></script>
 <script src="../js/custom.js"></script>
 <script src="../custom/modules.js"></script>
-<script src="resources/library.js"></script>
-<script src="create.js"></script>
+<!-- trainer.js loads the rest when it is needed: the code reader for Scan, and the
+     simulators, the built-in tasks and the editor for Create. -->
 <script src="trainer.js"></script>
 </body>
 </html>

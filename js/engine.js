@@ -183,7 +183,7 @@
     App.session = {
       moduleId: m.id,
       module: m,
-      items: m.items.slice(),
+      items: m.shuffle ? D.shuffle(m.items.slice()) : m.items.slice(),
       idx: 0,
       answers: {},
       earned: {},          /* marks per task */
