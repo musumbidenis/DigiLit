@@ -1354,7 +1354,7 @@
     /* ---- other categories: realistic read-only panes ---- */
     } else {
       var META = {
-        bluetooth: ['Bluetooth & devices', [['Bluetooth', 'On'], ['Printers & scanners', '2 devices'], ['Mouse', 'Connected'], ['Keyboard', 'Connected'], ['USB', 'Autoplay on']]],
+        bluetooth: ['Bluetooth & devices', [['Bluetooth', s.settings.bluetooth ? 'On' : 'Off'], ['Printers & scanners', '2 devices'], ['Mouse', 'Connected'], ['Keyboard', 'Connected'], ['USB', 'Autoplay on']]],
         apps: ['Apps', [['Installed apps', '48 apps'], ['Default apps', 'Set defaults'], ['Startup', '6 apps'], ['Advanced app settings', '']]],
         time: ['Time & language', [['Date & time', '20/10/2026, 09:41'], ['Time zone', '(UTC+03:00) Nairobi'], ['Language & region', 'English (Kenya)'], ['Typing', 'On']]],
         gaming: ['Gaming', [['Game Bar', 'On'], ['Captures', 'Off'], ['Game Mode', 'On']]],

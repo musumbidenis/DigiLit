@@ -1,31 +1,16 @@
-/* DigiLit trainer app. Phone first. Tokens and buttons come from css/app.css,
-   skill lists and tables from css/results.css.
-   The look is plain on purpose: white, black text, RVNP green, lines not shadows. */
-:root {
-  --accent-soft: #edf6f0;
-  --paper: #fff; --ink: #14161a; --muted: #5b616b; --line: #e6e8eb; --line-2: #c9cdd3; --neutral-600: #5b616b;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --serif: var(--font-sans); --font-mono: var(--font-sans);
-  --shadow-lg: none; --text-sm: .9375rem; --text-base: 1rem;
-}
-body { background: #fff; }
+/* DigiLit trainer app. Phone first. Tokens, header and buttons come from
+   css/app.css, skill lists and tables from css/results.css. */
 .tr-main > .backlink { display: inline-block; margin-bottom: 8px; }
-.tr-main .dl-btn-ghost { color: var(--ink); }
-.tr-main .item-note { background: none; border: 0; padding: 0; color: var(--muted); }
-.app-head { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); border-top: 4px solid var(--rvnp-green-d); }
-.brand-mark { width: 24px; height: 24px; }
-.card, .card:hover { box-shadow: none; border: 1px solid var(--line); }
 .tr-main .dl-input, .tr-main .dl-select { border: 1px solid var(--line-2); font-size: 16px; min-height: 44px; }
 .tr-main .dl-input:focus-visible, .tr-main .dl-select:focus-visible, .tr-main button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .tr-main .sim-host .dl-input, .tr-main .sim-host .dl-select { min-height: 0; font-size: 13px; }
 .tr-main { max-width: 960px; padding-top: 24px; }
-.tr-h1 { font-family: var(--serif); margin-bottom: 1rem; }
+.tr-h1 { margin-bottom: 1rem; }
 .app-head .brand { text-decoration: none; }
-.app-head .brand em { color: var(--muted); }
 .tr-tabs { display: flex; gap: 4px; }
 .tr-tabs a { color: var(--muted); text-decoration: none; padding: 11px 14px; border-bottom: 2px solid transparent; font-weight: 600; }
 .tr-tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--rvnp-green); }
 .tr-main .dl-btn { min-height: 44px; text-decoration: none; }
-.tr-main .dl-btn-ghost { border: 1px solid var(--line-2); background: #fff; }
 .tr-main a:focus-visible, .tr-main summary:focus-visible, .tr-tabs a:focus-visible, .tr-pick:focus-within { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .tr-main summary { cursor: pointer; }
 

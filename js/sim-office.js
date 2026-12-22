@@ -1011,7 +1011,9 @@
       if (!col) return;
       var c = col[1], r = parseInt(col[2], 10);
       var top = r - 1, bot = r - 1;
-      while (top > 1 && state.sheet.raw(c + (top - 1)) !== '' && !isNaN(parseFloat(state.sheet.raw(c + (top - 1))))) top--;
+      /* a cell holding a formula counts by its answer, as in the real thing */
+      function number(ref) { var x = state.sheet.cell(ref); return x.input !== '' && !isNaN(parseFloat(x.formula ? x.value : x.input)); }
+      while (top > 1 && number(c + (top - 1))) top--;
       if (bot < 1) return;
       state.sheet.set(state.active, '=SUM(' + c + top + ':' + c + bot + ')');
       self.fire('autosum', state.active); dirty();

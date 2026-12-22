@@ -15,8 +15,8 @@
   var TYPES = { choice: 'Choose one answer', multi: 'Choose every right answer', typein: 'Type a short answer', order: 'Put steps in order',
     match: 'Match pairs', spot: 'Click the right part of a picture', sim: 'Simulation' };
 
-  /* The trainer app starts without the simulators or the built-in tasks: it needs
-     only the names of published modules and their skills to read results. */
+  /* Both apps start without the simulators and the built-in tasks: the first
+     screen needs only the names of published modules and their skills. */
   var light = !D.simkit;
 
   function list(v) { return Array.isArray(v) ? v : []; }
@@ -135,7 +135,22 @@
     });
   }
 
-  D.custom = { TYPES: TYPES, item: item, register: register, unregister: unregister, marksOf: marksOf,
+  function skip(m, e) { console.error('DigiLit: skipped the module "' + (m && m.name) + '"', e); }
+
+  /* The simulators and built-in tasks are here now: give the published modules
+     their tasks, and drop any that this version of DigiLit cannot run. */
+  function wake() {
+    if (!light) return;
+    light = false;
+    D.custom.published = D.custom.published.filter(function (m) {
+      var bad = moduleProblems(m);
+      if (bad.length) { unregister(m.id); skip(m, bad.join(' ')); return false; }
+      register(m);
+      return true;
+    });
+  }
+
+  D.custom = { TYPES: TYPES, wake: wake, item: item, register: register, unregister: unregister, marksOf: marksOf,
     taskProblems: taskProblems, moduleProblems: moduleProblems, published: [] };
 
   /* custom/modules.js calls this. One bad module must not stop the rest. */
@@ -145,7 +160,7 @@
         if (!light && moduleProblems(m).length) throw new Error(moduleProblems(m).join(' '));
         register(m);
         D.custom.published.push(m);
-      } catch (e) { console.error('DigiLit: skipped the module "' + (m && m.name) + '"', e); }
+      } catch (e) { skip(m, e); }
     });
   };
 

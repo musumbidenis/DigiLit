@@ -320,9 +320,12 @@
     return [rule('is', v, subject + ' says ' + quote(v)), rule('contains', v, subject + ' includes ' + quote(v)), rule('some', null, subject + (/notes/.test(subject) ? ' have' : ' has') + ' any text')];
   }
 
+  /* "some" counts a plain yes/no as an answer either way, so those are compared exactly */
+  function present(v, label) { return v === true ? rule('is', true, label) : rule('some', null, label); }
+
   function look(subject, prop, v) {
     if (LOOK[prop]) return [rule('is', v, subject + (v ? ' is ' : ' is not ') + LOOK[prop])];
-    if (THINGS[prop]) return [v ? rule('some', null, subject + ' has ' + THINGS[prop]) : rule('is', v, subject + ' no longer has ' + THINGS[prop])];
+    if (THINGS[prop]) return [v ? present(v, subject + ' has ' + THINGS[prop]) : rule('is', v, subject + ' no longer has ' + THINGS[prop])];
     if (prop === 'list') return [rule('is', v, v ? subject + ' is in a ' + (v === 'bullet' ? 'bulleted' : 'numbered') + ' list' : subject + ' is not in a list')];
     if (prop === 'align') return [rule('is', v, subject + ' is aligned ' + (v === 'center' ? 'to the centre' : v))];
     if (!PROP[prop]) return null;
@@ -403,7 +406,7 @@
     if (k === 'sheetCount') return counted(now, 'worksheet', was);
     if (kind === 'sheet') {
       sub = { asTable: 'The data is formatted as a table', hasImage: 'The sheet has a picture', frozen: 'Panes are frozen', printArea: 'A print area is set' }[rest];
-      return now ? [rule('some', null, sub)] : null;
+      return now ? [present(now, sub)] : null;
     }
 
     if (k === 'tabs') return counted(now, 'open tab', was);

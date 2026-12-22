@@ -139,7 +139,7 @@
 
   var CREATE = ['create', 'module', 'make', 'task', 'try', 'publish', 'resources'];
   /* in the order they must run; sw.js keeps the same files for offline use */
-  var LATER = [
+  var LATER = ['../css/simulators.css',
     '../js/vfs.js', '../js/sim-os.js', '../js/sim-browser.js', '../js/sim-mail.js', '../js/sim-office.js',
     '../js/simkit.js', '../js/items.js', '../banks/bcs.js', '../banks/win10.js', '../banks/win11.js', '../banks/connect.js',
     '../banks/word.js', '../banks/excel.js', '../banks/ppt.js', '../banks/datainfo.js', '../banks/net.js',
@@ -154,20 +154,19 @@
     return list.concat(D.custom.published).filter(function (m) { return m.id === id; })[0] || null;
   } };
 
-  function script(src) {
-    return new Promise(function (ok, fail) {
-      var n = el('script', { src: src, onload: ok, onerror: fail });
-      n.async = false;                 /* keeps them in order; must be set before it is added */
-      document.head.appendChild(n);
-    });
-  }
-
   var coming = null, reader = null;
-  function loadCreate() { return coming || (coming = Promise.all(LATER.map(script))); }
+  function loadCreate() { return coming || (coming = Promise.all(LATER.map(D.load))); }
+
+  /* Fetch, but do not run, the Create files once the first screen has settled, so
+     that opening Create does not wait for the network. */
+  function readyCreate() {
+    if (coming) return;
+    LATER.forEach(function (f) { document.head.appendChild(el('link', { rel: 'prefetch', href: f })); });
+  }
 
   /* the code reader is the largest file here, and only Scan needs it */
   function loadReader() {
-    return reader || (reader = script('../js/jsqr.js').catch(function (e) { reader = null; throw e; }));
+    return reader || (reader = D.load('../js/jsqr.js').catch(function (e) { reader = null; throw e; }));
   }
 
   function viewCreate(main, r) {
@@ -603,6 +602,7 @@
     if (document.hidden) stopCamera(); else render();
   });
   render();
+  window.addEventListener('load', function () { setTimeout(readyCreate, 1500); });
 
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

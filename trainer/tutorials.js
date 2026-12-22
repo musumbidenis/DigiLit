@@ -21,7 +21,7 @@
     { title: 'Turn on Bluetooth for another device', skill: 'connect.7', from: MS, href: 'resources/ms-computers.html#reinforcing-learning-3', env: 'os',
       setup: { flavour: 'win11', fs: files({}), settings: { bluetooth: false } },
       prompt: 'Turn Bluetooth on so that wireless earphones can be connected to this computer.',
-      steps: ['Open Start, then Settings.', 'Choose Bluetooth & devices.', 'Switch Bluetooth on.'] },
+      steps: ['Click the network, sound and battery icons at the right of the taskbar.', 'Choose Bluetooth, so that it is highlighted.'] },
 
     { title: 'Create and save a document', skill: 'word.1', from: MS, href: OFFICE + 'try-it-yourself-create-your-first-document', env: 'word',
       setup: word(['']), prompt: 'Type one sentence about yourself, then save the document with the name About Me.',

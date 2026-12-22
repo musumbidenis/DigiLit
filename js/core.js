@@ -142,6 +142,18 @@
     }
   };
 
+  /* ---------- loading more of the app after the first screen ----------
+     Tags, not fetch(), so it works from file:// too. Files run in the order given. */
+  DIGILIT.load = function (src) {
+    return new Promise(function (ok, fail) {
+      var css = /\.css$/.test(src);
+      var n = el(css ? 'link' : 'script', css ? { rel: 'stylesheet', href: src, onload: ok } : { src: src, onload: ok });
+      n.addEventListener('error', function () { n.remove(); fail(new Error('Could not load ' + src)); });
+      n.async = false;                 /* must be set before it is added */
+      document.head.appendChild(n);
+    });
+  };
+
   /* ---------- config ---------- */
   DIGILIT.config = {
     passMark: 0.85,              // Northstar-style 85% threshold
