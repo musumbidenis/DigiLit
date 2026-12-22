@@ -146,7 +146,7 @@
     '../banks/infolit.js', '../banks/email.js', '../banks/collab.js', '../banks/clouddocs.js', '../banks/social.js',
     '../banks/distlearn.js', '../banks/cyberlaw.js', '../banks/cybersafe.js', '../banks/footprint.js',
     '../banks/onlinejobs.js', '../banks/jobentry.js', '../banks/career.js', '../banks/payments.js',
-    '../banks/telehealth.js', 'resources/library.js', 'cats.js', 'bank.js', 'create.js'];
+    '../banks/telehealth.js', 'resources/library.js', 'cats.js', 'tutorials.js', 'bank.js', 'create.js'];
 
   D.create = { views: null, leave: function () {}, find: function (id) {
     var list = [];

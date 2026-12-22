@@ -114,9 +114,32 @@
     var L = D.library;
     main.appendChild(el('a', { class: 'backlink', href: '#create', text: '‹ All modules' }));
     main.appendChild(el('h1', { class: 'tr-h1', text: 'Reading and tutorials' }));
-    main.appendChild(el('p', { text: 'Free teaching material for each learning outcome, to build your tasks from. Ready-made questions are in the bank, inside each module. Reading is stored with DigiLit and opens without internet; links under “On the web” need it.' }));
+    main.appendChild(el('p', { text: 'Free teaching material for each learning outcome, to build your tasks from. A tutorial can become a simulation: follow its steps once and choose the marks. Reading is stored with DigiLit and opens without internet; links under “On the web” need it.' }));
 
-    L.outcomes.forEach(function (o) {
+    /* the module a tutorial goes into: a new one unless the trainer has some already */
+    function use(row, tut) {
+      var mods = all();
+      if (!mods.length) return makeFrom(newModule(), tut);
+      var to = 'new', box = el('div', { class: 'cr-tool' }, [
+        pick(to, [['new', 'A new module']].concat(mods.map(function (m) { return [m.id, m.name || 'Untitled module']; })), function (v) { to = v; }, { 'aria-label': 'Module to put it in' }),
+        btn('Go on', function () { makeFrom(to === 'new' ? newModule() : mine(to), tut); }, true)]);
+      row.replaceChild(box, row.lastChild);
+      box.querySelector('select').focus();
+    }
+    function tutorials(lo) {
+      var mineList = D.tutorials().filter(function (x) { return loOf(x.skill) === lo; });
+      return !mineList.length ? null : el('div', [el('h3', { text: 'Tutorials you can turn into a task' }), el('ul', { class: 'cr-reads cr-tuts' }, mineList.map(function (x) {
+        var row = el('li', [
+          el('details', [el('summary', { text: x.title }), el('ol', x.steps.map(function (st) { return el('li', { text: st }); })), lesson(x)]),
+          btn('Make a task from this', function () { use(row, x); }, false, { 'aria-label': 'Make a task from this: ' + x.title })]);
+        return row;
+      }))]);
+    }
+
+    /* the extra modules have no reading of their own, only a tutorial */
+    outcomes().map(function (c) {
+      return L.outcomes.filter(function (o) { return o.id === c.id; })[0] || { id: c.id, read: [], web: [] };
+    }).forEach(function (o) {
       var cat = D.categories.filter(function (c) { return c.id === o.id; })[0];
       function links(list, title) {
         return !list.length ? null : el('div', [el('h3', { text: title }), el('ul', { class: 'cr-reads' }, list.map(function (r) {
@@ -126,9 +149,23 @@
       main.appendChild(el('section', { class: 'card' }, [
         el('h2', { text: cat.name }),
         o.gap ? el('p', { class: 'muted', text: o.gap }) : null,
-        links(o.read, 'Stored reading'), links(o.web, 'On the web')
+        tutorials(o.id), links(o.read, 'Stored reading'), links(o.web, 'On the web')
       ]));
     });
+  }
+
+  /* ---------------- tutorials ---------------- */
+
+  function standard(id) { return D.modulesById[id.split('.')[0]].standardsById[id]; }
+  function loOf(id) { return D.modulesById[id.split('.')[0]].category; }
+  function lesson(x) {
+    /* a module file from elsewhere may carry any address: link only to stored lessons */
+    return /^resources\/[\w#.-]+$/.test(x.href || '') ? el('p', { class: 'muted' }, ['Follows a lesson in ', el('a', { href: x.href, target: '_blank', rel: 'noopener', text: x.from }), '.']) : null;
+  }
+  /* opens the simulation editor with the tutorial's starting point, ready to follow */
+  function makeFrom(m, x) {
+    if (!m.tasks.length && m.category === 'custom') m.category = loOf(x.skill);
+    addTask(m, 'sim', { env: x.env, setup: copy(x.setup), prompt: x.prompt, guide: { title: x.title, from: x.from, href: x.href, steps: x.steps.slice() } }, standard(x.skill).text);
   }
 
   /* ---------------- list of modules ---------------- */
@@ -595,10 +632,17 @@
     main.appendChild(el('ul', { class: 'cr-types' }, Object.keys(C.TYPES).reverse().map(function (type) {
       return el('li', [el('button', { type: 'button', onclick: function () { addTask(m, type); } }, [el('b', { text: C.TYPES[type] }), el('small', { text: ABOUT[type] })])]);
     })));
+    main.appendChild(el('h2', { text: 'Or start a simulation from a tutorial' }));
+    main.appendChild(el('p', { class: 'muted', text: 'The simulator is set up for you and the steps stay beside it. Follow them once, then choose the marks.' }));
+    var here = m.draft ? m.draft.los : [m.category];
+    var tuts = D.tutorials(), near = tuts.filter(function (x) { return here.indexOf(loOf(x.skill)) !== -1; });
+    main.appendChild(el('ul', { class: 'cr-types' }, near.concat(tuts.filter(function (x) { return near.indexOf(x) === -1; })).map(function (x) {
+      return el('li', [el('button', { type: 'button', onclick: function () { makeFrom(m, x); } }, [el('b', { text: x.title }), el('small', { text: loName(loOf(x.skill)) + ' · ' + K.name(x.env) })])]);
+    })));
     main.appendChild(el('p', { class: 'muted', text: 'Tasks you finish are kept in the bank, so you can add them to your other modules too.' }));
   }
 
-  function addTask(m, type) {
+  function addTask(m, type, more, skill) {
     var t = { id: D.record.newId(), type: type, prompt: '', note: '', marks: 1, skill: (m.tasks[m.tasks.length - 1] || {}).skill || 0 };
     if (type === 'choice') { t.options = ['', '', '', '']; t.answer = -1; }
     if (type === 'multi') { t.options = ['', '', '', '']; t.answer = []; }
@@ -606,6 +650,8 @@
     if (type === 'order') t.steps = ['', '', ''];
     if (type === 'match') t.pairs = [['', ''], ['', ''], ['', '']];
     if (type === 'sim') t.rules = [];
+    Object.assign(t, more);
+    if (skill) setSkill(m, t, skill);
     m.tasks.push(t);
     if (m.draft) m.draft.auto = false;
     if (place[m.id]) place[m.id].sel = t.id;
@@ -824,8 +870,14 @@
       closeSim();
       D.clear(box);
       if (stage === 'pick') return drawPick();
-      box.appendChild(el('section', { class: 'card' }, [steps()]));
-      ({ start: drawStart, do: drawDo, marks: drawMarks })[stage](box.firstChild);
+      var card = el('section', { class: 'card' }, [steps()]);
+      box.appendChild(card);
+      if (stage === 'marks') return drawMarks(card);
+      /* steps to follow stay in view beside the simulator */
+      var work = el('div'), beside = el('aside', { class: 'cr-guide', 'aria-label': 'Steps to follow' });
+      card.appendChild(el('div', { class: 'cr-follow' }, [work, beside]));
+      drawGuide(beside);
+      (stage === 'start' ? drawStart : drawDo)(work);
     }
 
     function drawPick() {
@@ -833,6 +885,37 @@
         el('h2', { text: 'Which simulator?' }),
         el('div', { class: 'cr-add' }, K.envs.map(function (e) { return btn(K.name(e), function () { t.env = e; changed(); to('start'); }); }))
       ]));
+    }
+
+    /* the steps of a tutorial: one of ours, or any the trainer pastes in */
+    function drawGuide(aside, edit) {
+      var g = t.guide;
+      D.clear(aside);
+      aside.parentNode.classList.toggle('has-steps', !!edit || !!(g && g.steps.length));
+      if (!edit && g && g.steps.length) {
+        aside.appendChild(el('h3', { text: g.title || 'Steps to follow' }));
+        aside.appendChild(el('ol', g.steps.map(function (x) { return el('li', { text: x }); })));
+        var from = lesson(g);
+        if (from) aside.appendChild(from);
+        aside.appendChild(el('p', { class: 'muted', text: 'Trainees do not see these steps.' }));
+        aside.appendChild(btn('Edit the steps', function () { drawGuide(aside, true); }));
+        return;
+      }
+      if (!edit) {
+        aside.appendChild(btn('Follow a tutorial’s steps', function () { drawGuide(aside, true); }));
+        return;
+      }
+      var text = area(g ? g.steps.join('\n') : '', function () {}, { rows: '9', maxlength: '4000' });
+      aside.appendChild(field('Steps, one on each line', text, 'Paste them from any tutorial. They stay here while you set up and do the task.'));
+      aside.appendChild(el('div', { class: 'action-row' }, [
+        btn('Keep these steps', function () {
+          var lines = text.value.split('\n').map(function (x) { return x.replace(/^\s*(?:[•*\-–]|\d+[.)])\s*/, '').trim(); }).filter(Boolean);
+          if (lines.length) t.guide = Object.assign({}, g, { steps: lines }); else delete t.guide;
+          changed(); drawGuide(aside);
+        }, true),
+        btn('Cancel', function () { drawGuide(aside); })
+      ]));
+      text.focus();
     }
 
     /* 1 ---- what the trainee finds when the task opens */

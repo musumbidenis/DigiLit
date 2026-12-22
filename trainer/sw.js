@@ -1,9 +1,9 @@
 /* Keeps the trainer app working with no internet once it has been opened online.
    Online: always the newest files. Offline or on a dead lab network: the saved copy.
    A file added to trainer/index.html or loaded by trainer.js must be added here too. */
-var CACHE = 'digilit-trainer-5';
+var CACHE = 'digilit-trainer-6';
 var FILES = ['./', 'index.html', 'trainer.css', 'trainer.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  'create.js', 'bank.js', '../css/app.css', '../css/simulators.css', '../css/results.css', '../custom/modules.js',
+  'create.js', 'bank.js', 'cats.js', 'tutorials.js', '../css/app.css', '../css/simulators.css', '../css/results.css', '../custom/modules.js',
   'resources/library.js', 'resources/page.css', 'resources/ms-computers.html', 'resources/ms-internet.html', 'resources/ms-communicate.html',
   'resources/ms-safety.html', 'resources/ms-office.html', 'resources/ms-collaborate.html', 'resources/dct-literacy.html',
   'resources/dct-citizenship.html', 'resources/dct-evaluate.html', 'resources/dct-conversation.html',
