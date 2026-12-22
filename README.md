@@ -70,9 +70,20 @@ code and loading result files still work.
 
 #### Making your own modules (Create)
 
-The **Create** tab lets a trainer build modules without any code. A module has
-a name, a pass mark, and tasks; each task has marks and names the skill it
-shows. Tasks can be questions (choose one, choose several, short answer, order,
+The **Create** tab lets a trainer build modules without any code. Choose the
+learning outcomes, the total marks, and whether it is for practice or a CAT, and
+DigiLit drafts the module from its bank. Then swap, remove, reorder or add tasks
+and change their marks; every change can be undone. Everyone gets the same tasks,
+in a shuffled order unless that is turned off under *Details*.
+
+**The bank** (`trainer/bank.js`) holds every built-in task, the open questions
+described below, and any task trainers on this device have made. Questions are copied into the
+module and can be reworded. Built-in simulations are used as they are, because
+DigiLit's own code marks them: a module using them needs an up-to-date copy of
+DigiLit wherever it is published. For a CAT the draft prefers tasks trainees
+cannot have met, and leaves out the built-in hints.
+
+**Make your own task** covers what the bank does not. Tasks can be questions (choose one, choose several, short answer, order,
 match), a picture to click, or a simulation of Windows, Word, Excel,
 PowerPoint, a browser or email.
 
@@ -80,14 +91,14 @@ To make a simulation, set the starting point, do the task yourself, then tick
 which of the changes DigiLit noticed should earn marks. Trainees can earn part
 of the marks. **Try this task** runs it exactly as a trainee will see it.
 
-**Resources.** The *Resources* button lists free teaching material for each
-learning outcome, with ready-made questions that can be added to a module.
+**Reading and tutorials** lists free teaching material for each learning outcome.
+Its ready-made questions are in the bank.
 Stored copies are in `trainer/resources/` and open without internet. They keep
 their own licences, given on each page and in `library.js`: Microsoft Digital
 Literacy is CC BY-NC-SA 4.0 (non-commercial use, with credit) and the Digital
 Citizenship Toolkit is CC BY 4.0.
 
-**Publishing.** *Get the file for trainees* saves `modules.js`. Put it in the
+**Publishing.** *Publish* saves `modules.js`. Put it in the
 `custom/` folder, replacing the one there: on GitHub for the live site, or in
 the DigiLit folder on each lab computer. Nothing else changes.
 
@@ -230,7 +241,7 @@ A simulation:
 `s.sent`, `s.folders`, `s.vfs` for mail.
 
 Add a new module by calling `M(...)` in `js/modules.js`, creating
-`banks/<id>.js`, and adding one `<script>` tag in `index.html`.
+`banks/<id>.js`, and adding it to `index.html`, to `LATER` in `trainer/trainer.js` and to `trainer/sw.js`.
 
 Two settings live at the bottom of `js/core.js`: `passMark` and the
 institution name printed on certificates.

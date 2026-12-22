@@ -3,7 +3,9 @@
    Stored module:
      { id: 'x1a2b3c4d', name, blurb, author, category, counts, pass: 85,
        skills: [{ n: 1, text }], nextSkill, updated,
+       shuffle,          trainees get the tasks in a random order
        tasks: [{ id, type, prompt, note, skill: 1, marks, ...per type }] }
+   A task of type 'bank' is a built-in one: { type: 'bank', ref: 'word-01' }.
 
    Skill and task numbers are never reused: results already collected refer to
    them. It is data only. Nothing a trainer types is ever run as code. */
@@ -12,6 +14,10 @@
 
   var TYPES = { choice: 'Choose one answer', multi: 'Choose every right answer', typein: 'Type a short answer', order: 'Put steps in order',
     match: 'Match pairs', spot: 'Click the right part of a picture', sim: 'Simulation' };
+
+  /* The trainer app starts without the simulators or the built-in tasks: it needs
+     only the names of published modules and their skills to read results. */
+  var light = !D.simkit;
 
   function list(v) { return Array.isArray(v) ? v : []; }
   function full(v) { return !!String(v == null ? '' : v).trim(); }
@@ -23,9 +29,23 @@
     return list(t.rules).reduce(function (n, r) { return n + (r.must ? 0 : r.marks); }, 0);
   }
 
+  /* the built-in task a trainer's module points at */
+  function builtIn(ref) {
+    for (var i = 0; i < D.modules.length; i++) {
+      var hit = D.modules[i].custom ? null : D.modules[i].items.filter(function (it) { return it.id === ref; })[0];
+      if (hit) return hit;
+    }
+    return null;
+  }
+
   /* What still stops this task being used, in words the trainer can act on. */
   function taskProblems(t) {
     var out = [];
+    if (t.type === 'bank') {
+      if (!builtIn(t.ref)) return ['This ready-made task is not in this version of DigiLit.'];
+      if (!whole(t.marks)) out.push('Give it marks: a whole number from 1 to 100.');
+      return out;
+    }
     if (!TYPES[t.type]) return ['This kind of task is not known to this version of DigiLit.'];
     if (!full(t.prompt)) out.push('Write the instruction.');
     if (!t.skill) out.push('Say which skill it shows.');
@@ -68,8 +88,11 @@
 
   /* one stored task -> the item shape the runner uses */
   function item(m, t) {
+    if (t.type === 'bank') {
+      return Object.assign({}, builtIn(t.ref), { id: m.id + '-' + t.id, skills: [m.id + '.' + t.skill], note: t.note || '', marks: t.marks, moduleId: m.id });
+    }
     var it = { id: m.id + '-' + t.id, type: t.type, skills: [m.id + '.' + t.skill], prompt: t.prompt, note: t.note || '', credit: t.credit, marks: marksOf(t), moduleId: m.id };
-    if (t.type === 'choice' || t.type === 'multi') { it.options = t.options; it.answer = t.answer; }
+    if (t.type === 'choice' || t.type === 'multi') { it.options = t.options; it.answer = t.answer; it.keepOrder = t.keepOrder; }
     if (t.type === 'typein') it.accept = t.accept.filter(full);
     if (t.type === 'order') { it.steps = t.steps; it.answer = t.steps.map(function (_, i) { return i; }); }
     if (t.type === 'match') {
@@ -105,10 +128,10 @@
     var used = {};
     list(m.tasks).forEach(function (t) { used[t.skill] = true; });
     return D.registerModule({
-      id: m.id, category: cat, name: m.name, blurb: m.blurb || '', author: m.author || '', custom: true, stub: !!stub,
+      id: m.id, category: cat, name: m.name, blurb: m.blurb || '', author: m.author || '', custom: true, shuffle: !!m.shuffle, stub: !!stub,
       mirrors: cat !== 'custom' && !!m.counts, pass: m.pass / 100,
       standards: list(m.skills).filter(function (s) { return stub || used[s.n]; }).map(function (s) { return { id: m.id + '.' + s.n, text: s.text }; }),
-      items: list(m.tasks).map(function (t) { return item(m, t); })
+      items: light ? [] : list(m.tasks).map(function (t) { return item(m, t); })
     });
   }
 
@@ -119,7 +142,7 @@
   D.loadCustom = function (data) {
     list(data && data.modules).forEach(function (m) {
       try {
-        if (moduleProblems(m).length) throw new Error(moduleProblems(m).join(' '));
+        if (!light && moduleProblems(m).length) throw new Error(moduleProblems(m).join(' '));
         register(m);
         D.custom.published.push(m);
       } catch (e) { console.error('DigiLit: skipped the module "' + (m && m.name) + '"', e); }

@@ -1,15 +1,20 @@
 /* Keeps the trainer app working with no internet once it has been opened online.
    Online: always the newest files. Offline or on a dead lab network: the saved copy.
-   A file added to trainer/index.html must be added here too. */
-var CACHE = 'digilit-trainer-3';
+   A file added to trainer/index.html or loaded by trainer.js must be added here too. */
+var CACHE = 'digilit-trainer-4';
 var FILES = ['./', 'index.html', 'trainer.css', 'trainer.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  'create.js', '../css/app.css', '../css/simulators.css', '../css/results.css', '../custom/modules.js',
+  'create.js', 'bank.js', '../css/app.css', '../css/simulators.css', '../css/results.css', '../custom/modules.js',
   'resources/library.js', 'resources/page.css', 'resources/ms-computers.html', 'resources/ms-internet.html', 'resources/ms-communicate.html',
   'resources/ms-safety.html', 'resources/ms-office.html', 'resources/ms-collaborate.html', 'resources/dct-literacy.html',
   'resources/dct-citizenship.html', 'resources/dct-evaluate.html', 'resources/dct-conversation.html',
   '../js/vfs.js', '../js/sim-os.js', '../js/sim-browser.js', '../js/sim-mail.js', '../js/sim-office.js',
   '../js/simkit.js', '../js/items.js', '../js/custom.js',
-  '../js/core.js', '../js/modules.js', '../js/record.js', '../js/results.js', '../js/jsqr.js'];
+  '../js/core.js', '../js/modules.js', '../js/record.js', '../js/results.js', '../js/jsqr.js',
+  '../banks/bcs.js', '../banks/win10.js', '../banks/win11.js', '../banks/connect.js', '../banks/word.js',
+  '../banks/excel.js', '../banks/ppt.js', '../banks/datainfo.js', '../banks/net.js', '../banks/infolit.js',
+  '../banks/email.js', '../banks/collab.js', '../banks/clouddocs.js', '../banks/social.js', '../banks/distlearn.js',
+  '../banks/cyberlaw.js', '../banks/cybersafe.js', '../banks/footprint.js', '../banks/onlinejobs.js',
+  '../banks/jobentry.js', '../banks/career.js', '../banks/payments.js', '../banks/telehealth.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
