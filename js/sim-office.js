@@ -1685,6 +1685,7 @@
   D.sims.ppt   = { create: function (m, s) { return officeInstance(m, s, 'ppt'); } };
 
   D.makeSheet = makeSheet; /* exposed for any future tooling */
+  D.sheetSize = { cols: COLS.length, rows: NROWS };
   D.sheetOps = {           /* pure spreadsheet edits, exposed for tooling/tests */
     shiftFormula: shiftFormula, fillRange: fillRange,
     insertRowAt: insertRowAt, deleteRowAt: deleteRowAt,

@@ -48,6 +48,9 @@
     return 'ready';
   };
 
+  /* A trainer's module can set its own pass mark. */
+  DIGILIT.passMark = function (mod) { return (mod && mod.pass) || DIGILIT.config.passMark; };
+
   /* ---------- DOM helpers ---------- */
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
@@ -144,7 +147,8 @@
     passMark: 0.85,              // Northstar-style 85% threshold
     institution: 'Rift Valley National Polytechnic',
     department: 'ICT Department',
-    productName: 'DigiLit'
+    productName: 'DigiLit',
+    repo: 'musumbidenis/DigiLit' // where the live site's files are kept
   };
 
 })(window);

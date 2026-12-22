@@ -8,24 +8,28 @@
   /* ---------------- scoring ---------------- */
 
   D.scoreSession = function (s) {
-    var items = s.items, correct = s.correct || {};
-    var got = items.filter(function (it) { return correct[it.id]; }).length;
-    var score = items.length ? got / items.length : 0;
+    /* Everything is counted in marks. Built-in tasks are worth 1 each, so for
+       them marks and tasks are the same number. */
+    var items = s.items;
+    function earned(list) { return list.reduce(function (n, it) { return n + (s.earned[it.id] || 0); }, 0); }
+    function worth(list) { return list.reduce(function (n, it) { return n + D.marksFor(it); }, 0); }
+    var got = earned(items), total = worth(items);
+    var score = total ? got / total : 0;
 
     var skills = s.module.standards.map(function (std) {
       var mine = items.filter(function (it) { return it.skills.indexOf(std.id) !== -1; });
-      var ok = mine.filter(function (it) { return correct[it.id]; }).length;
+      var ok = earned(mine), of = worth(mine);
       return {
         id: std.id, text: std.text,
-        total: mine.length, correct: ok,
-        state: !mine.length ? 'not-assessed' : (ok === mine.length ? 'mastered' : 'practice')
+        total: of, correct: ok,
+        state: !mine.length ? 'not-assessed' : (ok === of ? 'mastered' : 'practice')
       };
     });
 
     return {
       moduleId: s.moduleId, moduleName: s.module.name,
-      items: items.length, got: got, score: score,
-      passed: score >= D.config.passMark,
+      items: total, got: got, score: score,
+      passed: score >= D.passMark(s.module),
       skills: skills
     };
   };
@@ -45,6 +49,10 @@
       skills: s.result.skills.filter(function (k) { return k.total; })
         .map(function (k) { return { id: k.id, correct: k.correct, total: k.total }; })
     };
+    /* enough for a trainer app that has never seen this module to record it */
+    if (s.module.custom) {
+      s.attempt.custom = { name: s.module.name, pass: Math.round(D.passMark(s.module) * 100), category: s.module.category, counts: s.module.mirrors };
+    }
     attempts.push(s.attempt);
     D.store.set('attempts', attempts);
     return s.result;
@@ -162,14 +170,14 @@
       learner: s.learner,
       module: { id: s.moduleId, name: s.module.name },
       startedAt: D.timeStamp(s.startedAt), finishedAt: D.timeStamp(s.finishedAt),
-      passMark: D.config.passMark,
+      passMark: D.passMark(s.module), custom: s.attempt.custom,
       score: s.result.score, percent: Math.round(s.result.score * 100),
       passed: s.result.passed, itemsCorrect: s.result.got, itemsTotal: s.result.items,
       skills: s.result.skills.map(function (sk) {
         return { id: sk.id, text: sk.text, state: sk.state, correct: sk.correct, total: sk.total };
       }),
       items: s.items.map(function (it) {
-        return { id: it.id, type: it.type, skills: it.skills, correct: !!s.correct[it.id] };
+        return { id: it.id, type: it.type, skills: it.skills, marks: D.marksFor(it), earned: s.earned[it.id] || 0, correct: s.earned[it.id] === D.marksFor(it) };
       })
     };
   }
@@ -203,13 +211,13 @@
     main.appendChild(el('div', { class: 'result-head ' + (r.passed ? 'is-pass' : 'is-work') }, [
       el('div', { class: 'result-dial' }, [
         el('span', { class: 'result-pct', text: pct + '%' }),
-        el('span', { class: 'result-of', text: r.got + ' of ' + r.items + ' tasks' })
+        el('span', { class: 'result-of', text: r.got + ' of ' + r.items + (s.module.custom ? ' marks' : ' tasks') })
       ]),
       el('div', [
         el('h1', { text: r.passed ? 'Module passed' : 'Not passed yet' }),
         el('p', { text: r.passed
-          ? s.module.name + ' is complete. You met the ' + Math.round(D.config.passMark * 100) + '% standard.'
-          : 'You need ' + Math.round(D.config.passMark * 100) + '% to pass ' + s.module.name +
+          ? s.module.name + ' is complete. You met the ' + Math.round(D.passMark(s.module) * 100) + '% standard.'
+          : 'You need ' + Math.round(D.passMark(s.module) * 100) + '% to pass ' + s.module.name +
             '. Nothing is lost — work on the skills below and sit it again.' }),
         el('p', { class: 'muted', text: (s.learner.name || 'Unnamed trainee') +
           (s.learner.admno ? ' · ' + s.learner.admno : '') + ' · ' + D.timeStamp(s.finishedAt) })
@@ -359,7 +367,9 @@
       el('p', { class: 'cert-lead', text: 'This is to certify that' }),
       el('p', { class: 'cert-name', text: who.name || '________________________' }),
       el('p', { class: 'cert-lead', text: (who.admno ? 'Admission number ' + who.admno + ' · ' : '') +
-        'has demonstrated competence in the following modules, each at ' + Math.round(D.config.passMark * 100) + '% or above:' }),
+        'has demonstrated competence in the following modules, each ' +
+        (passed.some(function (p) { return p.custom && p.custom.pass !== D.config.passMark * 100; }) ? 'at or above its pass mark:'
+          : 'at ' + Math.round(D.config.passMark * 100) + '% or above:') }),
       el('ul', { class: 'cert-list' }, passed.map(function (p) {
         return el('li', [el('span', { text: p.moduleName }), el('em', { text: Math.round(p.score * 100) + '%' })]);
       })),

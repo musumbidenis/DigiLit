@@ -901,6 +901,12 @@ p {
   color: var(--neutral-600);
 }
 
+/* ========== Click a photo ========== */
+.spot-wrap { position: relative; display: inline-block; max-width: 100%; cursor: crosshair; line-height: 0; border-radius: var(--radius-sm); }
+.spot-wrap:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.spot-wrap img { max-width: 100%; max-height: 70vh; border-radius: var(--radius-sm); user-select: none; }
+.spot-pin { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid #fff; background: var(--accent-primary); box-shadow: 0 0 0 2px var(--neutral-900); pointer-events: none; }
+
 /* ========== Rotate Gate (Mobile Landscape Requirement) ========== */
 #rotate-gate {
   position: fixed;
@@ -963,3 +969,6 @@ p {
   }
 }
 
+
+/* where a borrowed question came from */
+.item-credit { font-size: 12px; color: var(--neutral-700); margin: 12px 0 0; }
