@@ -68,6 +68,31 @@ offline; "Add to Home Screen" makes it behave like an app. From a USB stick or
 a plain `http://` lab address the camera is blocked, but reading a photo of a
 code and loading result files still work.
 
+#### Making your own modules (Create)
+
+The **Create** tab lets a trainer build modules without any code. A module has
+a name, a pass mark, and tasks; each task has marks and names the skill it
+shows. Tasks can be questions (choose one, choose several, short answer, order,
+match), a picture to click, or a simulation of Windows, Word, Excel,
+PowerPoint, a browser or email.
+
+To make a simulation, set the starting point, do the task yourself, then tick
+which of the changes DigiLit noticed should earn marks. Trainees can earn part
+of the marks. **Try this task** runs it exactly as a trainee will see it.
+
+**Publishing.** *Get the file for trainees* saves `modules.js`. Put it in the
+`custom/` folder, replacing the one there: on GitHub for the live site, or in
+the DigiLit folder on each lab computer. Nothing else changes.
+
+A module either stands on its own or joins a learning outcome. Inside an
+outcome it is an extra unless *Required for this learning outcome* is ticked,
+which then applies to every student, including those who had finished it.
+
+Work in progress is kept in the trainer's browser only; *Save as a file* moves
+it to another computer or shares it with another trainer. As with the built-in
+tasks, the answers are in the files, so treat these as class assessments, not
+secure exams.
+
 **Back up after every session.** Results live only in the trainer's browser.
 On iPhones, add the app to the Home Screen first: Safari may clear the data of
 sites that are not used for a week.

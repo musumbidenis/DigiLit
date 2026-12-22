@@ -8,6 +8,14 @@
 
   D.itemTypes = {};
 
+  /* Marks earned on one task. Built-in tasks are worth 1, all or nothing; a
+     trainer's simulation can be part right. */
+  D.marksFor = function (item) { return item.marks || 1; };
+  D.markItem = function (item, answer, inst) {
+    if (item.rules) return inst ? D.simkit.mark(item.rules, D.simkit.facts(item.env, inst.state)).earned : 0;
+    return D.itemTypes[item.type].grade(item, answer, inst) ? D.marksFor(item) : 0;
+  };
+
   /* ---------------- single choice ---------------- */
   D.itemTypes.choice = {
     render: function (mount, item, api) {
@@ -180,6 +188,45 @@
     }
   };
 
+  /* ---------------- click the right part of a photo ----------------
+     Unlike hotspot, nothing on the picture gives the target away: the learner
+     puts a marker anywhere, and it counts if it lands in the box. */
+  D.itemTypes.spot = {
+    render: function (mount, item, api) {
+      var pin = el('span', { class: 'spot-pin', 'aria-hidden': 'true' });
+      var img = el('img', { src: item.image, alt: item.alt || 'Picture for this task', draggable: 'false' });
+      var wrap = el('div', { class: 'spot-wrap', tabindex: '0', role: 'application',
+        'aria-label': 'Picture. Click the right part, or move the marker with the arrow keys.' }, [img, pin]);
+      function put(x, y) {
+        api.setAnswer({ x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) });
+        paint();
+      }
+      function paint() {
+        var a = api.getAnswer();
+        pin.style.display = a ? '' : 'none';
+        if (a) { pin.style.left = a.x * 100 + '%'; pin.style.top = a.y * 100 + '%'; }
+      }
+      wrap.addEventListener('click', function (e) {
+        var r = img.getBoundingClientRect();
+        put((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      });
+      wrap.addEventListener('keydown', function (e) {
+        var step = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        var a = api.getAnswer() || { x: 0.5, y: 0.5 };
+        put(a.x + step[0], a.y + step[1]);
+      });
+      paint();
+      mount.appendChild(el('p', { class: 'item-hint', text: 'Click the correct part of the picture. Click again to move the marker.' }));
+      mount.appendChild(wrap);
+    },
+    grade: function (item, a) {
+      var b = item.box;
+      return !!a && a.x >= b.x && a.x <= b.x + b.w && a.y >= b.y && a.y <= b.y + b.h;
+    }
+  };
+
   /* ---------------- simulation ---------------- */
   D.itemTypes.sim = {
     render: function (mount, item, api) {
@@ -191,12 +238,13 @@
       var host = el('div', { class: 'sim-host sim-host-' + item.env });
       mount.appendChild(host);
       var setup = typeof item.setup === 'function' ? item.setup() : (item.setup || {});
-      var inst = factory.create(host, setup);
+      var inst = item.rules ? D.simkit.create(item.env, host, setup) : factory.create(host, setup);
       api.attach(inst);
       api.setAnswer('sim');
     },
     grade: function (item, answer, inst) {
       if (!inst) return false;
+      if (item.rules) { var m = D.simkit.mark(item.rules, D.simkit.facts(item.env, inst.state)); return m.earned === m.total; }
       try { return !!item.check(inst.state, inst); }
       catch (e) { console.error('Validator threw for ' + item.id, e); return false; }
     }

@@ -1,9 +1,11 @@
 /* Keeps the trainer app working with no internet once it has been opened online.
    Online: always the newest files. Offline or on a dead lab network: the saved copy.
    A file added to trainer/index.html must be added here too. */
-var CACHE = 'digilit-trainer-1';
+var CACHE = 'digilit-trainer-2';
 var FILES = ['./', 'index.html', 'trainer.css', 'trainer.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  '../css/app.css', '../css/results.css',
+  'create.js', '../css/app.css', '../css/simulators.css', '../css/results.css', '../custom/modules.js',
+  '../js/vfs.js', '../js/sim-os.js', '../js/sim-browser.js', '../js/sim-mail.js', '../js/sim-office.js',
+  '../js/simkit.js', '../js/items.js', '../js/custom.js',
   '../js/core.js', '../js/modules.js', '../js/record.js', '../js/results.js', '../js/jsqr.js'];
 
 self.addEventListener('install', function (e) {

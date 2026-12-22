@@ -10,10 +10,32 @@
   /* ---------------- storage ---------------- */
 
   function load() {
+    var list = [];
     try {
       var raw = localStorage.getItem(KEY);
-      return raw ? JSON.parse(raw).attempts : [];
-    } catch (e) { return []; }
+      if (raw) list = JSON.parse(raw).attempts;
+    } catch (e) {}
+    nameStrangers(list);
+    return list;
+  }
+
+  /* A result can come from a trainer's module that is not on this site: one used
+     only on the lab computers, say. Such results carry enough to stand in for it. */
+  function nameStrangers(list) {
+    var seen = {};
+    list.forEach(function (a) {
+      var mod = D.modulesById[a.moduleId];
+      if (!a.custom || (mod && !mod.stub)) return;
+      var s = seen[a.moduleId] = seen[a.moduleId] || { skills: {} };
+      s.custom = a.custom;
+      a.skills.forEach(function (k) { s.skills[k.id.slice(a.moduleId.length + 1)] = true; });
+    });
+    Object.keys(seen).forEach(function (id) {
+      var c = seen[id].custom, mine = D.create.find(id), texts = {};
+      ((mine && mine.skills) || []).forEach(function (k) { texts[k.n] = k.text; });
+      D.custom.register({ id: id, name: c.name, pass: c.pass, category: c.category, counts: c.counts,
+        skills: Object.keys(seen[id].skills).map(function (n) { return { n: n, text: texts[n] || 'Skill ' + n }; }) }, true);
+    });
   }
 
   /* Unlike the trainee app, losing a write here must never be silent. */
@@ -70,21 +92,23 @@
     mods.forEach(function (m) { var k = m.either || m.id; (by[k] = by[k] || []).push(m); });
     return Object.keys(by).map(function (k) { return by[k]; });
   }
-  var UNIT = needs(D.modules.filter(function (m) { return m.mirrors; }));
+  /* worked out afresh each time: trainers' modules can join the unit */
+  function unit() { return needs(D.modules.filter(function (m) { return m.mirrors; })); }
   function modulesOf(catId) { return D.modules.filter(function (m) { return m.category === catId; }); }
   function inUnit(cat) { return modulesOf(cat.id).some(function (m) { return m.mirrors; }); }
+  function required(cat) { return needs(modulesOf(cat.id).filter(function (m) { return m.mirrors || !inUnit(cat); })); }
   var OUTCOMES = D.categories.filter(inUnit);
 
   /* A module is passed once any attempt passes it. A skill is shown once any
      attempt got all its tasks right. A learning outcome is achieved once every
      module under it is passed, where either Windows module will do. */
   function progress(st) {
-    var p = { best: {}, tries: {}, skills: {}, milestones: [] };
+    var p = { best: {}, tries: {}, skills: {}, milestones: [], unit: unit() };
     function passed(m) { return !!p.best[m.id] && p.best[m.id].passed; }
     p.passed = passed;
     function met(group) { return group.some(passed); }
     p.met = met;
-    p.achieved = function (cat) { return needs(modulesOf(cat.id)).every(met); };
+    p.achieved = function (cat) { return required(cat).every(met); };
     function big(at, text) {        /* reached once, even if a spare module is passed later */
       if (!p.milestones.some(function (m) { return m.text === text; })) p.milestones.push({ at: at, big: true, text: text });
     }
@@ -102,9 +126,9 @@
       p.milestones.push({ at: a.at, text: 'Passed ' + mod.name + ' with ' + pct(a) });
       var cat = D.categories.filter(function (c) { return c.id === mod.category; })[0];
       if (inUnit(cat) && p.achieved(cat)) big(a.at, 'Achieved ' + cat.name);
-      if (mod.mirrors && UNIT.every(met)) big(a.at, 'Completed the whole unit');
+      if (mod.mirrors && p.unit.every(met)) big(a.at, 'Completed the whole unit');
     });
-    p.unitPassed = UNIT.filter(met).length;
+    p.unitPassed = p.unit.filter(met).length;
     p.outcomes = OUTCOMES.filter(p.achieved).length;
     return p;
   }
@@ -125,13 +149,14 @@
 
   function render() {
     stopCamera();
+    D.create.leave();
     var r = route();
     var app = D.clear(document.getElementById('app'));
     app.appendChild(el('header', { class: 'app-head no-print' }, [
       el('a', { class: 'brand', href: '#scan',
         html: '<span class="brand-mark" aria-hidden="true"></span><span class="brand-text"><b>DigiLit Trainer</b><em>Results and milestones</em></span>' }),
-      el('nav', { class: 'tr-tabs', 'aria-label': 'Sections' }, [['scan', 'Scan'], ['students', 'Students'], ['records', 'Records']].map(function (t) {
-        var on = r.view === t[0] || (r.view === 'student' && t[0] === 'students');
+      el('nav', { class: 'tr-tabs', 'aria-label': 'Sections' }, [['scan', 'Scan'], ['students', 'Students'], ['records', 'Records'], ['create', 'Create']].map(function (t) {
+        var on = r.view === t[0] || (r.view === 'student' && t[0] === 'students') || (t[0] === 'create' && D.create.views[r.view]);
         return el('a', { href: '#' + t[0], text: t[1], 'aria-current': on ? 'page' : null });
       }))
     ]));
@@ -140,6 +165,7 @@
     if (r.view === 'students') viewStudents(main);
     else if (r.view === 'student') viewStudent(main, r.arg);
     else if (r.view === 'records') viewRecords(main);
+    else if (D.create.views[r.view]) D.create.views[r.view](main, r.arg);
     else viewScan(main);
   }
 
@@ -233,7 +259,7 @@
       function names(state) {
         return a.skills.filter(function (k) { return (k.correct === k.total) === state; }).map(function (k) {
           return el('li', [el('span', { class: 'skill-dot ' + (state ? 'mastered' : 'practice') }),
-            el('span', { text: D.modulesById[a.moduleId].standardsById[k.id].text }), el('em', { text: k.correct + '/' + k.total })]);
+            el('span', { text: (D.modulesById[a.moduleId].standardsById[k.id] || { text: 'Another skill' }).text }), el('em', { text: k.correct + '/' + k.total })]);
         });
       }
       var weak = names(false), strong = names(true);
@@ -242,7 +268,7 @@
         el('h2', { text: label(st) }),
         el('p', { class: 'muted', text: who(st) }),
         clash ? el('p', { class: 'tr-warn', text: 'Check this: ' + st.admno + ' was already recorded for ' + prev.name + ', and this code says ' + a.learner.name + '.' }) : null,
-        el('p', { class: 'tr-line' }, [el('b', { text: a.moduleName }), ' ' + pct(a) + ' (' + a.got + ' of ' + a.items + ' tasks) · ' + (a.passed ? 'Passed' : 'Not passed yet')])
+        el('p', { class: 'tr-line' }, [el('b', { text: a.moduleName }), ' ' + pct(a) + ' (' + a.got + ' of ' + a.items + (a.custom ? ' marks) · ' : ' tasks) · ') + (a.passed ? 'Passed' : 'Not passed yet')])
       ].concat(fresh.map(function (m) { return el('p', { class: 'tr-star', text: '★ ' + m.text }); }), [
         weak.length ? el('h3', { text: 'Needs practice' }) : null,
         weak.length ? el('ul', { class: 'skill-list' }, weak) : null,
@@ -344,8 +370,8 @@
         return el('li', [el('a', { href: studentHref(s.key) }, [
           el('span', { class: 'tr-who' }, [el('b', { text: label(s) }), el('small', { text: who(s) })]),
           el('span', { class: 'tr-prog' }, [
-            el('small', { text: p.unitPassed + ' of ' + UNIT.length + ' modules · ' + p.outcomes + ' of ' + OUTCOMES.length + ' outcomes' }),
-            bar(p.unitPassed, UNIT.length)
+            el('small', { text: p.unitPassed + ' of ' + p.unit.length + ' modules · ' + p.outcomes + ' of ' + OUTCOMES.length + ' outcomes' }),
+            bar(p.unitPassed, p.unit.length)
           ])
         ])]);
       })));
@@ -363,9 +389,9 @@
     main.appendChild(el('section', { class: 'card' }, [
       el('p', { class: 'tr-line' }, [
         el('b', { text: p.outcomes + ' of ' + OUTCOMES.length }), ' learning outcomes achieved · ',
-        el('b', { text: p.unitPassed + ' of ' + UNIT.length }), ' unit modules passed'
+        el('b', { text: p.unitPassed + ' of ' + p.unit.length }), ' unit modules passed'
       ]),
-      bar(p.unitPassed, UNIT.length)
+      bar(p.unitPassed, p.unit.length)
     ]));
 
     main.appendChild(el('section', { class: 'card' }, [
@@ -378,18 +404,19 @@
     ]));
 
     D.categories.forEach(function (cat) {
-      var mods = modulesOf(cat.id), groups = needs(mods), done = groups.filter(p.met).length;
-      var spare = mods.length > groups.length;
+      var mods = modulesOf(cat.id), groups = required(cat), done = groups.filter(p.met).length;
+      if (!mods.length) return;
+      var spare = mods.some(function (m) { return m.either; });
       main.appendChild(el('section', { class: 'card tr-lo' }, [
         el('h2', [el('span', { text: cat.name }), el('em', { class: done === groups.length ? 'is-done' : '',
           text: done === groups.length && inUnit(cat) ? 'Achieved' : done + ' of ' + groups.length + ' passed' })]),
         spare ? el('p', { class: 'muted', text: 'Either Windows 10 or Windows 11 counts.' }) : null
       ].concat(mods.map(function (m) {
-        var best = p.best[m.id];
-        if (!best) return el('p', { class: 'tr-mod is-none' }, [el('span', { text: m.name }), el('em', { text: 'Not attempted' })]);
+        var best = p.best[m.id], title = m.name + (m.custom && inUnit(cat) && !m.mirrors ? ' (extra)' : '');
+        if (!best) return el('p', { class: 'tr-mod is-none' }, [el('span', { text: title }), el('em', { text: 'Not attempted' })]);
         var n = p.tries[m.id];
         return el('details', { class: 'tr-mod' }, [
-          el('summary', [el('span', { text: m.name }),
+          el('summary', [el('span', { text: title }),
             el('em', { class: best.passed ? 'is-done' : '', text: (best.passed ? 'Passed' : 'Not yet') + ' · best ' + pct(best) + ' · ' + n + (n === 1 ? ' attempt' : ' attempts') })]),
           el('ul', { class: 'skill-list' }, m.standards.map(function (s) {
             var state = p.skills[s.id];
@@ -521,6 +548,7 @@
 
   /* ---------------- start ---------------- */
 
+  D.trainer = { render: render };
   window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
   /* phones freeze the camera in the background: stop it, and start afresh on return */
   document.addEventListener('visibilitychange', function () {

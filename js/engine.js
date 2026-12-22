@@ -122,23 +122,26 @@
 
   function moduleCard(m, attempts) {
     var ready = m.items.length > 0;
-    var best = attempts.filter(function (a) { return a.moduleId === m.id; })
+    var mine = attempts.filter(function (a) { return a.moduleId === m.id; });
+    var passed = mine.some(function (a) { return a.passed; });
+    var best = mine
       .reduce(function (acc, a) { return Math.max(acc, a.score); }, -1);
     var card = el('button', {
-      class: 'mod-card' + (ready ? '' : ' is-empty') + (best >= D.config.passMark ? ' is-passed' : ''),
+      class: 'mod-card' + (ready ? '' : ' is-empty') + (passed ? ' is-passed' : ''),
       type: 'button', disabled: !ready,
       onclick: function () { App.go('intro', { moduleId: m.id }); }
     }, [
       el('div', { class: 'mod-top' }, [
         el('h3', { text: m.name }),
-        best >= 0 ? el('span', { class: 'mod-score' + (best >= D.config.passMark ? ' is-pass' : ''),
+        best >= 0 ? el('span', { class: 'mod-score' + (passed ? ' is-pass' : ''),
           text: Math.round(best * 100) + '%' }) : null
       ]),
       el('p', { class: 'mod-blurb', text: m.blurb }),
       el('div', { class: 'mod-meta' }, [
         el('span', { text: m.standards.length + ' standards' }),
         el('span', { text: ready ? m.items.length + ' tasks' : 'Tasks not yet authored' }),
-        m.mirrors ? null : el('span', { class: 'tag-rvnp', text: 'Beyond the unit' })
+        m.custom ? el('span', { class: 'tag-rvnp', text: m.author ? 'By ' + m.author : 'By your trainer' })
+          : m.mirrors ? null : el('span', { class: 'tag-rvnp', text: 'Beyond the unit' })
       ])
     ]);
     return card;
@@ -166,7 +169,9 @@
     ]));
     main.appendChild(el('div', { class: 'start-row' }, [
       el('div', [
-        el('p', { class: 'muted', text: m.items.length + ' tasks · pass mark ' + Math.round(D.config.passMark * 100) + '% · no time limit' })
+        el('p', { class: 'muted', text: m.items.length + (m.items.length === 1 ? ' task' : ' tasks') +
+          (m.custom ? ' · ' + m.items.reduce(function (n, it) { return n + D.marksFor(it); }, 0) + ' marks' : '') +
+          ' · pass mark ' + Math.round(D.passMark(m) * 100) + '% · no time limit' })
       ]),
       el('button', { class: 'dl-btn dl-btn-primary dl-btn-lg', type: 'button', text: 'Start assessment',
         onclick: function () { startSession(m); } })
@@ -181,7 +186,7 @@
       items: m.items.slice(),
       idx: 0,
       answers: {},
-      correct: {},
+      earned: {},          /* marks per task */
       inst: null,
       startedAt: new Date(),
       learner: Object.assign({}, App.learner)
@@ -197,7 +202,7 @@
     var type = D.itemTypes[item.type];
     if (!type) return;
     var ans = s.answers[item.id];
-    s.correct[item.id] = !!type.grade(item, ans, s.inst);
+    s.earned[item.id] = D.markItem(item, ans, s.inst);
     if (s.inst) {
       /* keep a snapshot of what the simulator ended up looking like */
       s.answers[item.id] = { sim: true, events: (s.inst.state.events || []).length };
@@ -239,7 +244,8 @@
     main.appendChild(el('div', { class: 'run-top' }, [
       el('div', { class: 'run-meta' }, [
         el('span', { class: 'run-mod', text: s.module.name }),
-        el('span', { class: 'run-count', text: 'Task ' + (s.idx + 1) + ' of ' + n })
+        el('span', { class: 'run-count', text: 'Task ' + (s.idx + 1) + ' of ' + n +
+          (s.module.custom ? ' · ' + D.marksFor(item) + (D.marksFor(item) === 1 ? ' mark' : ' marks') : '') })
       ]),
       el('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': String(s.idx + 1),
         'aria-valuemin': '1', 'aria-valuemax': String(n) }, [
