@@ -55,7 +55,8 @@ result is saved at once and added to that student's milestones.
 - **Students** — each student's modules passed, learning outcomes achieved,
   skills shown, dated milestones and every attempt. Students are matched by
   admission number, ignoring case, spaces and slashes. A learning outcome is
-  achieved when every module under it is passed.
+  achieved when every module under it is passed; for LO1, either Windows 10 or
+  Windows 11 is enough, so the unit counts 20 modules.
 - **Records** — a marksheet CSV (one row per student), a full CSV (one row per
   attempt), and backups. Loading a backup merges it, so two trainers can
   combine results.

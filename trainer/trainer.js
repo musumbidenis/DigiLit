@@ -63,19 +63,31 @@
 
   function label(st) { return st.name || st.admno; }
 
-  var UNIT = D.modules.filter(function (m) { return m.mirrors; });
+  /* What has to be passed: a list of groups, any one module in a group will do.
+     Nearly every group is a single module; Windows 10 and 11 share one. */
+  function needs(mods) {
+    var by = {};
+    mods.forEach(function (m) { var k = m.either || m.id; (by[k] = by[k] || []).push(m); });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
+  var UNIT = needs(D.modules.filter(function (m) { return m.mirrors; }));
   function modulesOf(catId) { return D.modules.filter(function (m) { return m.category === catId; }); }
   function inUnit(cat) { return modulesOf(cat.id).some(function (m) { return m.mirrors; }); }
   var OUTCOMES = D.categories.filter(inUnit);
 
   /* A module is passed once any attempt passes it. A skill is shown once any
      attempt got all its tasks right. A learning outcome is achieved once every
-     module under it is passed. */
+     module under it is passed, where either Windows module will do. */
   function progress(st) {
     var p = { best: {}, tries: {}, skills: {}, milestones: [] };
     function passed(m) { return !!p.best[m.id] && p.best[m.id].passed; }
     p.passed = passed;
-    p.achieved = function (cat) { return modulesOf(cat.id).every(passed); };
+    function met(group) { return group.some(passed); }
+    p.met = met;
+    p.achieved = function (cat) { return needs(modulesOf(cat.id)).every(met); };
+    function big(at, text) {        /* reached once, even if a spare module is passed later */
+      if (!p.milestones.some(function (m) { return m.text === text; })) p.milestones.push({ at: at, big: true, text: text });
+    }
 
     st.attempts.forEach(function (a) {
       var mod = D.modulesById[a.moduleId];
@@ -89,10 +101,10 @@
       if (had || !a.passed) return;
       p.milestones.push({ at: a.at, text: 'Passed ' + mod.name + ' with ' + pct(a) });
       var cat = D.categories.filter(function (c) { return c.id === mod.category; })[0];
-      if (inUnit(cat) && p.achieved(cat)) p.milestones.push({ at: a.at, big: true, text: 'Achieved ' + cat.name });
-      if (mod.mirrors && UNIT.every(passed)) p.milestones.push({ at: a.at, big: true, text: 'Completed the whole unit' });
+      if (inUnit(cat) && p.achieved(cat)) big(a.at, 'Achieved ' + cat.name);
+      if (mod.mirrors && UNIT.every(met)) big(a.at, 'Completed the whole unit');
     });
-    p.unitPassed = UNIT.filter(passed).length;
+    p.unitPassed = UNIT.filter(met).length;
     p.outcomes = OUTCOMES.filter(p.achieved).length;
     return p;
   }
@@ -366,10 +378,12 @@
     ]));
 
     D.categories.forEach(function (cat) {
-      var mods = modulesOf(cat.id), done = mods.filter(p.passed).length;
+      var mods = modulesOf(cat.id), groups = needs(mods), done = groups.filter(p.met).length;
+      var spare = mods.length > groups.length;
       main.appendChild(el('section', { class: 'card tr-lo' }, [
-        el('h2', [el('span', { text: cat.name }), el('em', { class: done === mods.length ? 'is-done' : '',
-          text: done === mods.length && inUnit(cat) ? 'Achieved' : done + ' of ' + mods.length + ' passed' })])
+        el('h2', [el('span', { text: cat.name }), el('em', { class: done === groups.length ? 'is-done' : '',
+          text: done === groups.length && inUnit(cat) ? 'Achieved' : done + ' of ' + groups.length + ' passed' })]),
+        spare ? el('p', { class: 'muted', text: 'Either Windows 10 or Windows 11 counts.' }) : null
       ].concat(mods.map(function (m) {
         var best = p.best[m.id];
         if (!best) return el('p', { class: 'tr-mod is-none' }, [el('span', { text: m.name }), el('em', { text: 'Not attempted' })]);

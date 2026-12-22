@@ -369,4 +369,8 @@
       { id: 'telehealth.7', text: 'Protect personal health information' }
     ]);
 
+  /* Modules sharing an `either` value stand in for each other: passing one is
+     enough for the learning outcome. */
+  D.modulesById.win10.either = D.modulesById.win11.either = 'windows';
+
 })(window.DIGILIT);
