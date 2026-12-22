@@ -80,6 +80,13 @@ To make a simulation, set the starting point, do the task yourself, then tick
 which of the changes DigiLit noticed should earn marks. Trainees can earn part
 of the marks. **Try this task** runs it exactly as a trainee will see it.
 
+**Resources.** The *Resources* button lists free teaching material for each
+learning outcome, with ready-made questions that can be added to a module.
+Stored copies are in `trainer/resources/` and open without internet. They keep
+their own licences, given on each page and in `library.js`: Microsoft Digital
+Literacy is CC BY-NC-SA 4.0 (non-commercial use, with credit) and the Digital
+Citizenship Toolkit is CC BY 4.0.
+
 **Publishing.** *Get the file for trainees* saves `modules.js`. Put it in the
 `custom/` folder, replacing the one there: on GitHub for the live site, or in
 the DigiLit folder on each lab computer. Nothing else changes.

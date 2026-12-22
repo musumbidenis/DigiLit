@@ -268,6 +268,7 @@
     var body = el('div', { class: 'item-body item-' + item.type });
     main.appendChild(body);
     type.render(body, item, api);
+    if (item.credit) main.appendChild(el('p', { class: 'item-credit', text: item.credit }));
 
     var navRow = el('div', { class: 'run-nav' }, [
       el('button', {

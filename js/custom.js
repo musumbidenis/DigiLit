@@ -68,7 +68,7 @@
 
   /* one stored task -> the item shape the runner uses */
   function item(m, t) {
-    var it = { id: m.id + '-' + t.id, type: t.type, skills: [m.id + '.' + t.skill], prompt: t.prompt, note: t.note || '', marks: marksOf(t), moduleId: m.id };
+    var it = { id: m.id + '-' + t.id, type: t.type, skills: [m.id + '.' + t.skill], prompt: t.prompt, note: t.note || '', credit: t.credit, marks: marksOf(t), moduleId: m.id };
     if (t.type === 'choice' || t.type === 'multi') { it.options = t.options; it.answer = t.answer; }
     if (t.type === 'typein') it.accept = t.accept.filter(full);
     if (t.type === 'order') { it.steps = t.steps; it.answer = t.steps.map(function (_, i) { return i; }); }

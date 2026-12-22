@@ -101,6 +101,61 @@
 
   function move(list, i, d) { var t = list[i]; list[i] = list[i + d]; list[i + d] = t; }
 
+  function newModule(category) {
+    var m = { id: newId(), name: '', blurb: '', author: (store.modules[0] || {}).author || '', category: category || 'custom', counts: false,
+      pass: Math.round(D.config.passMark * 100), skills: [], nextSkill: 1, tasks: [], updated: Date.now() };
+    store.modules.push(m); saveSoon();
+    return m;
+  }
+
+  /* ---------------- resources to build tasks from ---------------- */
+
+  function viewResources(main) {
+    var L = D.library, target = '';
+    main.appendChild(el('a', { class: 'backlink', href: '#create', text: '‹ All modules' }));
+    main.appendChild(el('h1', { class: 'tr-h1', text: 'Resources' }));
+    main.appendChild(el('p', { text: 'Free teaching material for each learning outcome, to build your tasks from. Reading is stored with DigiLit and opens without internet; links under “On the web” need it.' }));
+
+    var said = el('p', { class: 'tr-note', role: 'status' });
+    var into = el('select', { class: 'dl-select', 'aria-label': 'Add questions to' });
+    function fill() {
+      D.clear(into).appendChild(el('option', { value: '', text: 'A new module' }));
+      all().forEach(function (m) { into.appendChild(el('option', { value: m.id, text: m.name || 'Untitled module', selected: m.id === target ? 'selected' : null })); });
+    }
+    into.addEventListener('change', function () { target = into.value; });
+    fill();
+    main.appendChild(el('div', { class: 'cr-into' }, [el('b', { text: 'Add questions to' }), into, said]));
+
+    L.outcomes.forEach(function (o) {
+      var cat = D.categories.filter(function (c) { return c.id === o.id; })[0];
+      function links(list, title) {
+        return !list.length ? null : el('div', [el('h3', { text: title }), el('ul', { class: 'cr-reads' }, list.map(function (r) {
+          return el('li', [el('a', { href: r.href, target: '_blank', rel: 'noopener', text: r.title }), el('small', { text: r.what + (r.from ? ' From ' + r.from + '.' : '') })]);
+        }))]);
+      }
+      main.appendChild(el('section', { class: 'card' }, [
+        el('h2', { text: cat.name }),
+        o.gap ? el('p', { class: 'muted', text: o.gap }) : null,
+        links(o.read, 'Stored reading'), links(o.web, 'On the web'),
+        o.questions.length ? el('details', { class: 'cr-bank' }, [
+          el('summary', { text: plural(o.questions.length, 'ready-made question') }),
+          el('ul', o.questions.map(function (q) {
+            return el('li', [el('div', [el('b', { text: q.prompt }), el('small', { text: 'Answer: ' + q.options[q.answer] })]),
+              mini('Add', 'Add this question: ' + q.prompt, function () {
+                var m = target ? mine(target) : newModule(o.id);
+                if (!m) return;
+                if (!m.name && !target) m.name = cat.name.split(' · ')[0] + ' questions';
+                var t = { id: D.record.newId(), type: 'choice', prompt: q.prompt, note: '', credit: L.credit, marks: 1, skill: 0, options: q.options.slice(), answer: q.answer };
+                setSkill(m, t, q.skill); m.tasks.push(t); touch(m);
+                target = m.id; fill();
+                D.clear(said).appendChild(document.createTextNode('✓ Added to ' + (m.name || 'Untitled module') + ' (' + plural(m.tasks.length, 'task') + '). '));
+                said.appendChild(el('a', { href: '#module/' + m.id, text: 'Open it' }));
+              })]);
+          }))]) : null
+      ]));
+    });
+  }
+
   /* ---------------- list of modules ---------------- */
 
   function viewList(main) {
@@ -111,10 +166,9 @@
     var list = all();
     main.appendChild(el('div', { class: 'action-row cr-top' }, [
       btn('New module', function () {
-        var m = { id: newId(), name: '', blurb: '', author: (store.modules[0] || {}).author || '', category: 'custom', counts: false,
-          pass: Math.round(D.config.passMark * 100), skills: [], nextSkill: 1, tasks: [], updated: Date.now() };
-        store.modules.push(m); saveSoon(); go('module/' + m.id);
+        go('module/' + newModule().id);
       }, true),
+      btn('Resources', function () { go('resources'); }),
       filePicker('Load a module file', { accept: '.json,.js,application/json,text/javascript', multiple: 'multiple' }, function (files) {
         Promise.all(files.map(function (f) { return f.text(); })).then(function (texts) {
           var done = 0, bad = [];
@@ -843,6 +897,7 @@
       var body = el('div', { class: 'item-body item-' + item.type });
       stage.appendChild(body);
       D.itemTypes[item.type].render(body, item, { setAnswer: function (v) { answer = v; }, getAnswer: function () { return answer; }, attach: function (inst) { open = inst; } });
+      if (item.credit) stage.appendChild(el('p', { class: 'item-credit', text: item.credit }));
       stage.appendChild(checked);
       stage.appendChild(el('div', { class: 'action-row' }, [
         btn('Check my answer', function () { setTimeout(check, 60); }, true),
@@ -870,7 +925,7 @@
   D.create = {
     find: function (id) { return find(id) || live(id); },
     leave: function () { closeSim(); flush(); },
-    views: { create: viewList, module: viewModule, task: viewTask, 'try': viewTry }
+    views: { create: viewList, resources: viewResources, module: viewModule, task: viewTask, 'try': viewTry }
   };
 
 })(window.DIGILIT);
