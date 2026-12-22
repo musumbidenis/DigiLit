@@ -66,7 +66,9 @@
     else if (App.view === 'records') D.renderRecords(main);
     r.appendChild(el('footer', { class: 'app-foot' }, [
       el('span', { text: D.config.productName + ' — an original system built for ' + D.config.institution +
-        '. The task content is original. The simulators are faithful recreations of the real interfaces, drawn for training; no third-party assessment items or logo artwork are bundled.' })
+        '. The task content is original. The simulators are faithful recreations of the real interfaces, drawn for training; no third-party assessment items or logo artwork are bundled.' }),
+      /* home only: following it mid-assessment would lose the attempt */
+      App.view === 'home' ? el('a', { class: 'foot-link', href: 'trainer/index.html', text: 'Trainer app' }) : null
     ]));
   };
 

@@ -34,14 +34,18 @@
     s.finishedAt = new Date();
     s.result = D.scoreSession(s);
     var attempts = D.store.get('attempts', []);
-    attempts.push({
+    s.attempt = {
+      id: D.record.newId(),
       moduleId: s.moduleId, moduleName: s.module.name,
       score: s.result.score, passed: s.result.passed,
       items: s.result.items, got: s.result.got,
       learner: s.learner,
       at: D.timeStamp(s.finishedAt),
-      minutes: Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000))
-    });
+      minutes: Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000)),
+      skills: s.result.skills.filter(function (k) { return k.total; })
+        .map(function (k) { return { id: k.id, correct: k.correct, total: k.total }; })
+    };
+    attempts.push(s.attempt);
     D.store.set('attempts', attempts);
     return s.result;
   };
@@ -77,8 +81,8 @@
   /* ---------------- offline collection: OS share sheet + QR ----------------
      No LAN needed. shareOrDownload hands the file to the device's native share
      sheet (Bluetooth, Nearby Share, AirDrop, …) where the browser supports it,
-     and falls back to a plain download. The QR codes let a trainer walk the lab
-     and scan each result with a phone — no cables, no stick. */
+     and falls back to a plain download. The QR codes carry the full record (see
+     record.js); the trainer app in trainer/ scans and stores them. */
 
   function shareOrDownload(filename, text, mime, label) {
     try {
@@ -98,10 +102,11 @@
   function qrSvg(text) {
     if (typeof qrcode === 'undefined') return null;
     try {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];   /* names with accents */
       var qr = qrcode(0, 'M');          /* auto-size, medium error correction */
       qr.addData(String(text));
       qr.make();
-      return qr.createSvgTag({ cellSize: 5, margin: 12, scalable: true });
+      return qr.createSvgTag({ cellSize: 5, margin: 20, scalable: true });
     } catch (e) { return null; }        /* payload too big for one code */
   }
 
@@ -140,11 +145,10 @@
     document.body.appendChild(overlay);
   }
 
-  /* compact single-line record for a QR (same column order as the CSV). */
-  function recLine(name, admno, cls, module, pct, passed, when) {
-    return csvRow([name, admno, cls, module, pct + '%', passed ? 'PASS' : 'Not yet', when]);
+  function qrPage(a) {
+    return { text: D.record.encode(a),
+      caption: (a.learner.name || 'Unnamed') + ' · ' + a.moduleName + ' · ' + Math.round(a.score * 100) + '%' };
   }
-  var QR_FIELDS = 'Fields in order: name, admission no, class, module, score, result, completed.';
 
   function resultFilename(s, ext) {
     return ['digilit', slug(s.learner.classGroup), slug(s.learner.admno || s.learner.name),
@@ -153,7 +157,7 @@
 
   function resultPayload(s) {
     return {
-      app: 'DigiLit', version: 1,
+      app: 'DigiLit', version: 1, id: s.attempt.id, minutes: s.attempt.minutes,
       institution: D.config.institution, department: D.config.department,
       learner: s.learner,
       module: { id: s.moduleId, name: s.module.name },
@@ -173,9 +177,13 @@
   function csvRow(vals) {
     return vals.map(function (v) {
       v = String(v == null ? '' : v);
-      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      /* names are typed by trainees: never let a spreadsheet run one as a formula */
+      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+      return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     }).join(',');
   }
+
+  D.csvRow = csvRow;
 
   D.attemptsCsv = function (attempts) {
     var rows = [csvRow(['Name', 'Admission no', 'Class', 'Module', 'Score %', 'Result', 'Correct', 'Total', 'Minutes', 'Completed'])];
@@ -256,29 +264,59 @@
 
     main.appendChild(el('section', { class: 'card trainer-card no-print' }, [
       el('h2', { class: 'trainer-title', text: 'For your trainer' }),
-      el('p', { class: 'muted', text: 'Save or hand this result to the invigilator. Nothing is sent anywhere automatically.' }),
+      qrPanel(s),
       el('div', { class: 'action-row trainer-actions' }, [
         el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Save result file',
           onclick: function () { download(resultFilename(s, 'json'), JSON.stringify(resultPayload(s), null, 2), 'application/json'); } }),
         el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Save as CSV row',
-          onclick: function () {
-            var a = { learner: s.learner, moduleName: s.module.name, score: r.score, passed: r.passed,
-              got: r.got, items: r.items, minutes: 1, at: D.timeStamp(s.finishedAt) };
-            download(resultFilename(s, 'csv'), D.attemptsCsv([a]), 'text/csv');
-          } }),
+          onclick: function () { download(resultFilename(s, 'csv'), D.attemptsCsv([s.attempt]), 'text/csv'); } }),
         el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Share result…',
           onclick: function () { shareOrDownload(resultFilename(s, 'json'), JSON.stringify(resultPayload(s), null, 2), 'application/json', (s.learner.name || 'Trainee') + ' — ' + s.module.name); } }),
-        el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Show QR',
-          onclick: function () {
-            openQrModal('Scan this result', 'Scan with a phone to capture it. ' + QR_FIELDS,
-              [{ text: recLine(s.learner.name, s.learner.admno, s.learner.classGroup, s.module.name, pct, r.passed, D.timeStamp(s.finishedAt)),
-                 caption: (s.learner.name || 'Unnamed') + ' · ' + s.module.name + ' · ' + pct + '%' }]);
-          } }),
         el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Print results sheet',
           onclick: function () { window.print(); } })
       ])
     ]));
   };
+
+  /* The code the trainer scans. A result nobody can be matched to is no use to
+     them, so the code only appears once there is a name and admission number. */
+  function qrPanel(s) {
+    var l = s.learner;
+    if (String(l.name || '').trim() && String(l.admno || '').trim()) {
+      var page = qrPage(s.attempt);
+      var code = el('button', { class: 'qr-code qr-inline', type: 'button', 'aria-label': 'Make the QR code bigger',
+        onclick: function () { openQrModal('Scan this result', 'Your trainer scans this with the DigiLit trainer app.', [page]); } });
+      code.innerHTML = qrSvg(page.text) || '';
+      return el('div', { class: 'qr-panel' }, [
+        code,
+        el('div', [
+          el('p', [el('b', { text: 'Ask your trainer to scan this code.' })]),
+          el('p', { class: 'muted', text: 'It holds your name, admission number, score and the skills you have shown in ' +
+            s.module.name + '. Click it to make it bigger. Nothing is sent until your trainer scans it.' })
+        ])
+      ]);
+    }
+
+    function field(label, key) {
+      return el('label', { class: 'dl-field' }, [el('span', { text: label }),
+        el('input', { class: 'dl-input', type: 'text', name: key, value: l[key] || '', required: key === 'classGroup' ? null : 'required', maxlength: '80' })]);
+    }
+    return el('form', { class: 'qr-who', onsubmit: function (e) {
+      e.preventDefault();
+      var f = e.target.elements;
+      if (!f.name.value.trim() || !f.admno.value.trim()) return;
+      ['name', 'admno', 'classGroup'].forEach(function (k) { l[k] = f[k].value.trim(); });
+      s.attempt.learner = l;
+      D.store.set('attempts', D.store.get('attempts', []).map(function (a) { return a.id === s.attempt.id ? s.attempt : a; }));
+      D.app.learner = Object.assign({}, l);
+      D.store.set('learner', D.app.learner);
+      D.app.render();
+    } }, [
+      el('p', [el('b', { text: 'Who are you? Your trainer needs this to record your result.' })]),
+      el('div', { class: 'learner-fields' }, [field('Full name', 'name'), field('Admission no.', 'admno'), field('Class', 'classGroup')]),
+      el('button', { class: 'dl-btn dl-btn-primary', type: 'submit', text: 'Show my QR code' })
+    ]);
+  }
 
   /* ---------------- certificate ---------------- */
 
@@ -385,13 +423,9 @@
         onclick: function () { shareOrDownload('digilit_records_' + D.stamp() + '.csv', D.attemptsCsv(attempts), 'text/csv', 'DigiLit records (' + attempts.length + ')'); } }),
       el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Show QR codes',
         onclick: function () {
-          var pages = attempts.slice().reverse().map(function (a) {
-            var pct = Math.round(a.score * 100);
-            return { text: recLine(a.learner.name, a.learner.admno, a.learner.classGroup, a.moduleName, pct, a.passed, a.at),
-              caption: (a.learner.name || 'Unnamed') + ' · ' + a.moduleName + ' · ' + pct + '%' };
-          });
+          var pages = attempts.slice().reverse().map(qrPage);
           openQrModal('Scan results — ' + pages.length + ' attempt' + (pages.length === 1 ? '' : 's'),
-            'One code per attempt — scan each with a phone, use ‹ › to move. ' + QR_FIELDS, pages);
+            'One code per attempt. Scan each with the DigiLit trainer app, using ‹ › to move.', pages);
         } }),
       el('button', { class: 'dl-btn dl-btn-ghost', type: 'button', text: 'Print sheet',
         onclick: function () { window.print(); } }),

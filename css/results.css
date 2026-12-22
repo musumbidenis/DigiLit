@@ -1,0 +1,83 @@
+/* DigiLit — results, certificate, record sheet, QR popup and print rules.
+   Shared by the trainee app (index.html) and the trainer app (trainer/).
+   Depends on the design tokens in app.css. */
+
+/* ---------- results ---------- */
+.result-head { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--amber); border-radius: var(--radius); padding: 1.2rem 1.3rem; box-shadow: var(--shadow); margin-bottom: 1.2rem; }
+.result-head.is-pass { border-left-color: var(--green); }
+.result-dial { width: 118px; height: 118px; flex: none; border-radius: 50%; display: grid; place-content: center; justify-items: center; background: var(--amber-l); color: oklch(0.42 0.09 65); }
+.result-head.is-pass .result-dial { background: var(--green-l); color: oklch(0.38 0.1 145); }
+.result-pct { font-size: 1.9rem; font-weight: 700; line-height: 1; font-family: var(--serif); font-variant-numeric: tabular-nums; }
+.result-of { font-size: .68rem; opacity: .85; font-variant-numeric: tabular-nums; }
+.result-head h1 { font-family: var(--serif); font-size: 1.5rem; text-wrap: balance; }
+.skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1rem; }
+.skills-grid h2 { display: flex; align-items: center; justify-content: space-between; font-size: 1rem; }
+.skills-grid h2 b { font-size: .8rem; background: var(--paper); border: 1px solid var(--line); border-radius: 99px; padding: 0 .55rem; }
+/* trainer/invigilator export tools, kept visually secondary to the learner's next step */
+.trainer-card { margin-top: 1.4rem; background: var(--paper); }
+.trainer-title { font-size: .95rem; font-family: var(--serif); }
+.trainer-card .action-row { margin-top: .6rem; }
+.skill-list { list-style: none; margin: 0; padding: 0; }
+.skill-list li { display: flex; align-items: center; gap: .5rem; padding: .28rem 0; border-bottom: 1px dotted var(--line); font-size: .88rem; }
+.skill-list li em { margin-left: auto; font-style: normal; font-size: .72rem; color: var(--muted); }
+.skill-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.skill-dot.mastered { background: var(--green); }
+.skill-dot.practice { background: var(--amber); }
+.muted-card summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
+
+/* ---------- certificate ---------- */
+.cert { background: #fffdf8; border: 1px solid var(--line-2); border-radius: var(--radius); padding: 2.4rem clamp(1.2rem, 5vw, 3.4rem); text-align: center; box-shadow: var(--shadow); position: relative; }
+.cert::before { content: ""; position: absolute; inset: 10px; border: 1px solid var(--line-2); border-radius: 6px; pointer-events: none; }
+.cert-rule { width: 54px; height: 3px; background: var(--copper); margin: 0 auto 1rem; }
+.cert-org { font-family: var(--serif); font-size: 1.05rem; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+.cert-dept { font-size: .78rem; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 1.4rem; }
+.cert-title { font-family: var(--serif); font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 1.2rem; }
+.cert-lead { font-size: .88rem; color: var(--ink-2); max-width: 34rem; margin: 0 auto .5rem; }
+.cert-name { font-family: var(--serif); font-size: clamp(1.4rem, 3.5vw, 1.9rem); margin: .4rem 0 1rem; border-bottom: 1px solid var(--line-2); display: inline-block; padding: 0 1.6rem .2rem; }
+.cert-list { list-style: none; margin: 1rem auto 1.6rem; padding: 0; max-width: 28rem; text-align: left; }
+.cert-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px dotted var(--line-2); font-size: .92rem; }
+.cert-list li em { font-style: normal; font-weight: 700; color: var(--green); }
+.cert-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; margin-top: 2rem; flex-wrap: wrap; }
+.cert-sigline { display: block; width: 180px; border-top: 1px solid var(--ink-2); margin-bottom: .25rem; }
+.cert-siglabel { font-size: .74rem; color: var(--muted); }
+.cert-stamp { display: flex; flex-direction: column; align-items: flex-end; font-size: .72rem; color: var(--muted); font-family: var(--mono); }
+.cert-note { font-size: .68rem; color: var(--muted); margin-top: 1.6rem; }
+
+/* ---------- records ---------- */
+.rec-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.rec-table th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 2px solid var(--line); padding: .4rem .5rem; }
+.rec-table td { padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+.rec-table td.is-pass { color: var(--green); font-weight: 700; }
+
+/* ---------- print ---------- */
+@media print {
+  .app-head, .app-foot, .no-print, .action-row, .run-nav, .backlink, .quitlink { display: none !important; }
+  body { background: #fff; }
+  .card, .cert, .result-head { box-shadow: none; border-color: #bbb; }
+  .cert { page-break-inside: avoid; }
+}
+
+.qr-overlay { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
+  background: rgba(16, 22, 30, .55); backdrop-filter: blur(2px); padding: 20px; animation: qr-fade .16s ease-out; }
+.qr-card { position: relative; width: min(460px, 92vw); max-height: 96vh; overflow: auto; background: var(--surface); border-radius: 14px;
+  padding: 22px 22px 18px; box-shadow: 0 18px 50px rgba(0,0,0,.3); text-align: center; animation: qr-pop .18s ease-out; }
+.qr-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--muted); font-size: 17px; cursor: pointer; display: grid; place-items: center;
+  transition: background .12s, color .12s, transform .08s ease-out; }
+.qr-close:hover { background: var(--line); color: var(--ink); }
+.qr-close:active { transform: scale(.96); }
+.qr-title { margin: 2px 28px 6px; font-size: 1.05rem; text-wrap: balance; }
+.qr-intro { margin: 0 0 14px; font-size: .82rem; color: var(--muted); line-height: 1.45; }
+.qr-code { width: min(380px, 78vw, 62vh); height: min(380px, 78vw, 62vh); margin: 0 auto; background: #fff; border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px; display: grid; place-items: center; }
+.qr-code svg { width: 100%; height: 100%; display: block; }
+.qr-caption { margin: 12px 0 0; font-weight: 600; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.qr-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+.qr-count { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 64px; }
+
+/* the code on the results page itself */
+.qr-panel { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; }
+.qr-panel > div { flex: 1 1 16rem; }
+.qr-inline { width: 260px; height: 260px; margin: 0; cursor: zoom-in; flex: none; }
+.qr-who .dl-btn { margin-top: 1rem; }
+.foot-link { display: inline-block; margin-top: .5rem; color: var(--accent-hover); }

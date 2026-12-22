@@ -42,6 +42,41 @@ with no internet involved.
 Everything is marked on the machine and stored in that browser's local
 storage. Nothing is transmitted anywhere.
 
+### The trainer app (`trainer/`)
+
+When a trainee finishes a module, the results page shows a QR code holding
+their name, admission number, class, score and the marks for every skill. The
+trainer opens the trainer app on a phone and points the camera at it. The
+result is saved at once and added to that student's milestones.
+
+- **Scan** — reads one code after another. Scanning the same code twice does
+  not count it twice. The record sheet's **Show QR codes** steps through every
+  attempt on that machine.
+- **Students** — each student's modules passed, learning outcomes achieved,
+  skills shown, dated milestones and every attempt. Students are matched by
+  admission number, ignoring case, spaces and slashes. A learning outcome is
+  achieved when every module under it is passed.
+- **Records** — a marksheet CSV (one row per student), a full CSV (one row per
+  attempt), and backups. Loading a backup merges it, so two trainers can
+  combine results.
+
+**Opening it.** Browsers only allow the camera on an `https://` address (or
+`localhost`), so host the folder somewhere with https, such as GitHub Pages,
+and open `<address>/trainer/`. Open it once with internet and it then works
+offline; "Add to Home Screen" makes it behave like an app. From a USB stick or
+a plain `http://` lab address the camera is blocked, but reading a photo of a
+code and loading result files still work.
+
+**Back up after every session.** Results live only in the trainer's browser.
+On iPhones, add the app to the Home Screen first: Safari may clear the data of
+sites that are not used for a week.
+
+**It is not forgery-proof.** Codes are made on the trainee's machine. Damaged
+codes are rejected, but a determined trainee could fake one, so scan in the
+room.
+
+### Files and printing
+
 - **After each attempt** the trainee clicks **Save result file** — a JSON file
   named `digilit_<class>_<admno>_<module>_<date>.json`.
 - **At the end of a session** open the record sheet from the home page and
@@ -62,8 +97,8 @@ use. For a graded CAT, invigilate as you would any practical.
 | | |
 |---|---|
 | Learning outcomes | 7 (+ RVNP extensions) |
-| Modules | 24 |
-| Modules with tasks authored | 24 |
+| Modules | 23 |
+| Modules with tasks authored | 23 |
 | Pass mark | 85% |
 
 **Four simulators**, built as faithful recreations of the real, current
@@ -177,8 +212,7 @@ and click-the-picture items and would gain from a small dedicated simulator:
 - **LO6 Perform Online Jobs** — a job-platform profile/bidding flow
 - **LO4 Online Collaboration** — a Google-Drive/Docs share-and-permissions flow
 
-**Mac OS** currently has knowledge items only; the Mac flavour of the OS
-simulator isn't written, so simulating it would teach the wrong layout. The
+There is no **Mac OS** module. The
 spreadsheet's `select ranges / fill`, `relative references`, `insert-delete
 rows` and `rename worksheets` standards are covered by neighbouring tasks
 rather than one each.
