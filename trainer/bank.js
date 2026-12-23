@@ -2,7 +2,7 @@
    from it.
 
    The bank is every built-in task, the open questions in resources/library.js,
-   the CAT tasks in cats.js, and whatever trainers have made themselves. An entry:
+   the extra tasks in extra.js, and whatever trainers have made themselves. An entry:
      { prompt, skill, lo: category id, sim, kind, note, fresh, marks, task }
    task is what goes into a module. A question is copied, so it can be reworded.
    A built-in simulation is marked by code, so the module only points at it:
@@ -14,6 +14,9 @@
 
   var K = D.simkit;
   function key(t) { return t.type === 'bank' ? t.ref : D.norm(t.prompt); }
+
+  /* The built-in hints are left out: they often give the method away, and every
+     module is an assessment. A trainer's own note on their own task is kept. */
 
   /* a built-in item as something a trainer's module can hold */
   function fromItem(it) {
@@ -45,7 +48,7 @@
       if (m.custom) return;
       m.items.forEach(function (it) {
         var t = fromItem(it), s = m.standardsById[it.skills[0]];
-        fixed.push({ prompt: it.prompt, skill: s ? s.text : m.name, lo: m.category, sim: it.type === 'sim', kind: kindOf(t, it), note: it.note || '',
+        fixed.push({ prompt: it.prompt, skill: s ? s.text : m.name, lo: m.category, sim: it.type === 'sim', kind: kindOf(t, it), note: '',
           fresh: false, old: m.id === 'win10', marks: worth(it.type, it.skills.length), task: t });
       });
     });
@@ -55,7 +58,7 @@
         fixed.push({ prompt: q.prompt, skill: q.skill, lo: o.id, sim: false, kind: 'Question', note: '', fresh: true, marks: 1, task: t });
       });
     });
-    D.cats().forEach(function (c) {
+    D.extra().forEach(function (c) {
       var m = D.modulesById[c.skill.split('.')[0]], t = c.task;
       fixed.push({ prompt: c.prompt, skill: m.standardsById[c.skill].text, lo: m.category, sim: t.type === 'sim', kind: kindOf(t), note: '',
         fresh: true, marks: t.type === 'sim' ? D.custom.marksOf(t) : worth(t.type, 1), task: t });
@@ -80,13 +83,13 @@
   }
 
   /* Picks tasks worth `marks` in all: every outcome and as many different skills
-     as possible, simulations and questions in turn, and for a CAT the tasks
-     trainees have not met. -> [{ entry, marks }] */
+     as possible, simulations and questions in turn, and the tasks
+     trainees have not met first. -> [{ entry, marks }] */
   function draft(bank, want, marks, taken) {
     var out = [], skills = {}, los = {}, left = marks, simNext = true;
     var pool = D.shuffle(bank.filter(function (e) { return want.los.indexOf(e.lo) !== -1 && !e.old && !taken[key(e.task)]; }));
     function cost(e) {
-      return (los[e.lo] || 0) * 100 + (skills[D.norm(e.skill)] || 0) * 10 + (e.sim === (simNext && left > 1) ? 0 : 6) + (want.cat && !e.fresh ? 3 : 0);
+      return (los[e.lo] || 0) * 100 + (skills[D.norm(e.skill)] || 0) * 10 + (e.sim === (simNext && left > 1) ? 0 : 6) + (e.fresh ? 0 : 3);
     }
     while (left > 0 && pool.length) {
       var best = pool.reduce(function (a, b) { return cost(b) < cost(a) ? b : a; });
