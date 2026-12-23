@@ -71,17 +71,16 @@ code and loading result files still work.
 #### Making your own modules (Create)
 
 The **Create** tab lets a trainer build modules without any code. Choose the
-learning outcomes, the total marks, and whether it is for practice or a CAT, and
-DigiLit drafts the module from its bank. Then swap, remove, reorder or add tasks
+learning outcomes and the total marks, and DigiLit drafts the module from its bank. Then swap, remove, reorder or add tasks
 and change their marks; every change can be undone. Everyone gets the same tasks,
 in a shuffled order unless that is turned off under *Details*.
 
 **The bank** (`trainer/bank.js`) holds every built-in task, the open questions
-described below, simulations and questions written for CATs that trainees have
-not met in practice (`trainer/cats.js`), and any task trainers on this device have made. Questions are copied into the
+described below, extra simulations and questions that trainees have not
+met in the built-in modules (`trainer/extra.js`), and any task trainers on this device have made. Questions are copied into the
 module and can be reworded. Built-in simulations are used as they are, because
 DigiLit's own code marks them: a module using them needs an up-to-date copy of
-DigiLit wherever it is published. For a CAT the draft prefers tasks trainees
+DigiLit wherever it is published. A draft prefers tasks trainees
 cannot have met, and leaves out the built-in hints.
 
 **Make your own task** covers what the bank does not. Tasks can be questions (choose one, choose several, short answer, order,
@@ -138,8 +137,7 @@ room.
 - **Clear this computer** wipes the stored attempts. Export first.
 
 Because marking happens on the device, a determined trainee could read the
-answer key out of the bank files. That's fine for practice and for formative
-use. For a graded CAT, invigilate as you would any practical.
+answer key out of the bank files. Invigilate as you would any practical.
 
 ---
 

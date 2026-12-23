@@ -330,7 +330,7 @@
     main.classList.add('cr-wide');
     var at = place[id] = place[id] || { sel: null, tab: 'preview', q: '', kind: 'all', gone: {} };
     /* auto: nothing has been changed by hand, so a new choice can make a new draft */
-    var d = m.draft || { los: outcomes().some(function (c) { return c.id === m.category; }) ? [m.category] : [], marks: total(m) || 20, cat: false, auto: !m.tasks.length };
+    var d = m.draft || { los: outcomes().some(function (c) { return c.id === m.category; }) ? [m.category] : [], marks: total(m) || 20, auto: !m.tasks.length };
     var bank = D.bank.all(all(), m.id), byKey = {};
     bank.forEach(function (e) { byKey[D.bank.key(e.task)] = e; });
     function entryOf(t) { return t.src || t.type === 'bank' ? byKey[D.bank.key(t)] : null; }
@@ -356,7 +356,7 @@
     }
 
     function taskFrom(e, marks) {
-      var t = Object.assign(copy(e.task), { id: D.record.newId(), src: 1, note: d.cat ? '' : e.note });
+      var t = Object.assign(copy(e.task), { id: D.record.newId(), src: 1, note: e.note });
       if (t.type !== 'sim') t.marks = marks || e.marks;
       setSkill(m, t, e.skill || e.prompt);
       return t;
@@ -398,16 +398,6 @@
         return toggle(short(c), on, function () { setUp(function () { d.los = on ? d.los.filter(function (x) { return x !== c.id; }) : d.los.concat(c.id); }); }, c.name);
       }))]));
       setup.appendChild(el('label', { class: 'cr-group' }, [el('span', { text: 'Total marks' }), marks]));
-      setup.appendChild(el('div', { class: 'cr-group' }, [el('span', { text: 'For' }), el('div', { class: 'cr-chips' }, [false, true].map(function (cat) {
-        return toggle(cat ? 'CAT' : 'Practice', d.cat === cat, function () {
-          if (d.cat === cat) return;
-          setUp(function () {
-            d.cat = cat;
-            /* the built-in hints give the method away, so a CAT goes without them */
-            m.tasks.forEach(function (t) { var e = entryOf(t); if (e) t.note = cat ? '' : e.note; });
-          });
-        });
-      }))]));
       setup.appendChild(btn(m.tasks.length ? 'Draft again' : 'Draft the test', function () {
         change('New draft ready.', function () { draft(); d.auto = true; }, true);
       }, !m.tasks.length, { disabled: !d.los.length }));
@@ -424,8 +414,7 @@
     function advice() {
       if (!m.tasks.length) return d.los.length ? null : 'Choose the outcomes this module covers. DigiLit then drafts it for you to adjust.';
       if (d.auto && total(m) < d.marks) return 'The bank has only ' + plural(total(m), 'mark') + ' of tasks for this. Add another outcome, or make your own task.';
-      var met = m.tasks.filter(function (t) { var e = entryOf(t); return e && !e.fresh; }).length;
-      return d.cat && met ? met + ' of these ' + m.tasks.length + ' tasks are already in DigiLit, so trainees may have practised them.' : null;
+      return null;
     }
     function meta(e, t) {
       var lo = loName(e ? e.lo : ''), bad = t && C.taskProblems(t).length;

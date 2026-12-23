@@ -1,4 +1,4 @@
-/* DigiLit trainer app: simulations and questions written for CATs. Trainees do
+/* DigiLit trainer app: extra simulations and questions. Trainees do
    not meet these in the ordinary modules; they reach a class only when a trainer
    puts them in a module.
 
@@ -6,7 +6,7 @@
    it can be reworded, re-marked or rebuilt in the editor: see js/simkit.js for
    setup and rules. skill is the id of an official standard, which also decides
    the learning outcome. Everything the trainee needs is in the prompt, because
-   notes are left out of CATs.
+   these carry no hints.
 
    Every simulation must score 0 untouched and full marks when done properly. */
 (function (D) {
@@ -475,7 +475,7 @@
   ]; }
 
   /* -> [{ skill, prompt, task }], task in the form a module holds */
-  D.cats = function () {
+  D.extra = function () {
     return sims().map(function (s) { return { skill: s.skill, prompt: s.prompt, task: { type: 'sim', env: s.env, setup: s.setup, rules: s.rules } }; }).concat(questions());
   };
 
